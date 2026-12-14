@@ -11,6 +11,7 @@ enum Role {
   BUYER
   OWNER
   AGENT
+  DEVELOPER
   ADMIN
   SUPER_ADMIN
 }
@@ -39,6 +40,27 @@ enum Furnishing {
   UNFURNISHED
   SEMIFURNISHED
   FURNISHED
+}
+
+enum ConstructionStatus {
+  NEW_LAUNCH
+  UNDER_CONSTRUCTION
+  READY_TO_MOVE
+  COMPLETED
+}
+
+enum ProjectType {
+  RESIDENTIAL
+  COMMERCIAL
+  MIXED_USE
+  PLOTTED
+}
+
+enum EnquiryType {
+  PROPERTY
+  CALLBACK
+  DEVELOPER
+  PROJECT
 }
 
 enum EnquiryStatus {
@@ -70,376 +92,725 @@ enum PaymentStatus {
 }
 
 model User {
-  id String @id @default(cuid())
-  name String
-  email String @unique
-  phone String? @unique
-  passwordHash String
-  role Role @default(BUYER)
-  emailVerified Boolean @default(false)
-  phoneVerified Boolean @default(false)
-  suspended Boolean @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  deletedAt DateTime?
-  profile UserProfile?
-  agentProfile AgentProfile?
-  properties Property[]
-  favourites Favourite[]
-  comparisons PropertyComparison[]
-  enquiries Enquiry[]
-  assignedEnquiries Enquiry[] @relation("EnquiryAssignee")
-  enquiryActivities EnquiryActivity[]
-  visits PropertyVisit[]
-  payments Payment[]
-  notifications Notification[]
-  refreshSessions RefreshSession[]
+  id                  String                   @id @default(cuid())
+  name                String
+  email               String                   @unique
+  phone               String?                  @unique
+  passwordHash        String
+  role                Role                     @default(BUYER)
+  emailVerified       Boolean                  @default(false)
+  phoneVerified       Boolean                  @default(false)
+  suspended           Boolean                  @default(false)
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  deletedAt           DateTime?
+  profile             UserProfile?
+  agentProfile        AgentProfile?
+  userRoles           UserRoleAssignment[]
+  permissionOverrides UserPermissionOverride[]
+  managedDevelopers   Developer[]              @relation("DeveloperManager")
+  createdDevelopers   Developer[]              @relation("DeveloperCreator")
+  properties          Property[]
+  favourites          Favourite[]
+  savedSearches       SavedSearch[]
+  recentlyViewed      RecentlyViewedProperty[]
+  comparisons         PropertyComparison[]
+  enquiries           Enquiry[]
+  assignedEnquiries   Enquiry[]                @relation("EnquiryAssignee")
+  enquiryActivities   EnquiryActivity[]
+  visits              PropertyVisit[]
+  payments            Payment[]
+  notifications       Notification[]
+  refreshSessions     RefreshSession[]
   passwordResetTokens PasswordResetToken[]
-  verificationTokens EmailVerificationToken[]
-  activityLogs ActivityLog[]
-  enquiryMessages EnquiryMessage[] @relation("EnquiryMessageSender")
-  assignedVisits PropertyVisit[] @relation("VisitAssignee")
-  subscriptions Subscription[]
-  propertyReports PropertyReport[] @relation("PropertyReporter")
+  verificationTokens  EmailVerificationToken[]
+  activityLogs        ActivityLog[]
+  enquiryMessages     EnquiryMessage[]         @relation("EnquiryMessageSender")
+  assignedVisits      PropertyVisit[]          @relation("VisitAssignee")
+  subscriptions       Subscription[]
+  propertyReports     PropertyReport[]         @relation("PropertyReporter")
+  reviews             Review[]
+  blogPosts           BlogPost[]
+
+  @@index([role, suspended, deletedAt])
+}
+
+model RoleDefinition {
+  id          String               @id @default(cuid())
+  code        Role                 @unique
+  name        String
+  description String
+  isSystem    Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  permissions RolePermission[]
+  userRoles   UserRoleAssignment[]
+}
+
+model Permission {
+  id              String                   @id @default(cuid())
+  key             String                   @unique
+  name            String
+  module          String
+  description     String
+  createdAt       DateTime                 @default(now())
+  rolePermissions RolePermission[]
+  userOverrides   UserPermissionOverride[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         RoleDefinition @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission     @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model UserRoleAssignment {
+  userId    String
+  roleId    String
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      RoleDefinition @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model UserPermissionOverride {
+  id           String     @id @default(cuid())
+  userId       String
+  permissionId String
+  granted      Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId])
 }
 
 model RefreshSession {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   revokedAt DateTime?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, expiresAt])
 }
 
 model UserProfile {
-  id String @id @default(cuid())
-  userId String @unique
+  id        String  @id @default(cuid())
+  userId    String  @unique
   avatarUrl String?
-  bio String?
-  address String?
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio       String?
+  address   String?
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model PasswordResetToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, expiresAt])
 }
 
 model EmailVerificationToken {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String
-  tokenHash String   @unique
+  tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, expiresAt])
 }
 
 model AgentProfile {
-  id String @id @default(cuid())
-  userId String @unique
-  agencyName String
-  licenseNumber String?
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  agencyName      String
+  licenseNumber   String?
+  reraId          String?
   yearsExperience Int?
-  verified Boolean @default(false)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio             String?
+  operatingCities String[] @default([])
+  specializations String[] @default([])
+  verified        Boolean  @default(false)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Developer {
+  id                 String            @id @default(cuid())
+  name               String            @unique
+  slug               String            @unique
+  logoUrl            String?
+  bannerUrl          String?
+  headquarters       String
+  description        String
+  keyStrength        String
+  primarySegment     String
+  segments           String[]          @default([])
+  operatingLocations String[]          @default([])
+  highlights         String[]          @default([])
+  websiteUrl         String?
+  contactEmail       String?
+  contactPhone       String?
+  foundedYear        Int?
+  verified           Boolean           @default(false)
+  featured           Boolean           @default(false)
+  active             Boolean           @default(true)
+  displayOrder       Int               @default(100)
+  managerUserId      String?
+  createdById        String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  deletedAt          DateTime?
+  manager            User?             @relation("DeveloperManager", fields: [managerUserId], references: [id], onDelete: SetNull)
+  createdBy          User?             @relation("DeveloperCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  metrics            DeveloperMetric[]
+  projects           Project[]
+  properties         Property[]
+  enquiries          Enquiry[]
+  reviews            Review[]
+
+  @@index([featured, active, displayOrder])
+  @@index([headquarters])
+  @@index([deletedAt])
+}
+
+model DeveloperMetric {
+  id                String    @id @default(cuid())
+  developerId       String
+  financialYear     String
+  metricType        String    @default("SALES_BOOKINGS")
+  metricName        String
+  displayValue      String
+  numericValue      Decimal?  @db.Decimal(18, 2)
+  currency          String    @default("INR")
+  unit              String?
+  isCompanyReported Boolean   @default(true)
+  source            String
+  sourceUrl         String?
+  reportingDate     DateTime
+  asOfDate          DateTime?
+  verified          Boolean   @default(true)
+  notes             String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  developer         Developer @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@unique([developerId, financialYear, metricType, metricName])
+  @@index([developerId, financialYear])
+}
+
+model Project {
+  id                 String             @id @default(cuid())
+  name               String
+  slug               String             @unique
+  developerId        String
+  localityId         String?
+  city               String
+  state              String
+  localityName       String
+  address            String
+  pinCode            String?
+  latitude           Float?
+  longitude          Float?
+  nearbyLandmarks    String[]           @default([])
+  category           String             @default("Residential Projects")
+  projectType        ProjectType        @default(RESIDENTIAL)
+  description        String
+  highlights         String[]           @default([])
+  amenities          String[]           @default([])
+  constructionStatus ConstructionStatus @default(UNDER_CONSTRUCTION)
+  launchDate         DateTime?
+  possessionDate     DateTime?
+  reraNumber         String?
+  minPrice           Decimal?           @db.Decimal(18, 2)
+  maxPrice           Decimal?           @db.Decimal(18, 2)
+  totalUnits         Int?
+  availableUnits     Int?
+  brochureUrl        String?
+  featured           Boolean            @default(false)
+  verified           Boolean            @default(false)
+  status             ListingStatus      @default(PUBLISHED)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  deletedAt          DateTime?
+  developer          Developer          @relation(fields: [developerId], references: [id], onDelete: Cascade)
+  locality           Locality?          @relation(fields: [localityId], references: [id], onDelete: SetNull)
+  images             ProjectImage[]
+  properties         Property[]
+  enquiries          Enquiry[]
+  reviews            Review[]
+
+  @@index([developerId, status, projectType])
+  @@index([city, status])
+  @@index([constructionStatus])
+  @@index([deletedAt])
+}
+
+model ProjectImage {
+  id        String  @id @default(cuid())
+  projectId String
+  url       String
+  caption   String?
+  isCover   Boolean @default(false)
+  sortOrder Int     @default(0)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, sortOrder])
 }
 
 model City {
-  id String @id @default(cuid())
-  name String @unique
-  slug String @unique
-  state String @default("")
+  id         String     @id @default(cuid())
+  name       String     @unique
+  slug       String     @unique
+  state      String     @default("")
+  imageUrl   String?
+  featured   Boolean    @default(false)
+  latitude   Float?
+  longitude  Float?
   localities Locality[]
 }
 
 model Locality {
-  id String @id @default(cuid())
-  name String
-  slug String
-  cityId String
-  city City @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  id         String     @id @default(cuid())
+  name       String
+  slug       String
+  cityId     String
+  pinCode    String?
+  landmarks  String[]   @default([])
+  latitude   Float?
+  longitude  Float?
+  city       City       @relation(fields: [cityId], references: [id], onDelete: Cascade)
   properties Property[]
+  projects   Project[]
+
   @@unique([cityId, slug])
 }
 
 model Property {
-  id String @id @default(cuid())
-  title String
-  slug String @unique
-  description String
-  category String
-  transactionType TransactionType
-  price Int
-  monthlyRent Int?
-  securityDeposit Int?
-  address String
-  pinCode String
-  latitude Float?
-  longitude Float?
-  bhk Int?
-  bathrooms Int?
-  balconies Int?
-  carpetArea Float?
-  builtUpArea Float?
-  furnishing Furnishing @default(UNFURNISHED)
-  floorNumber Int?
-  totalFloors Int?
-  parking Int @default(0)
-  propertyAge Int?
-  plotArea Float?
-  negotiable Boolean @default(false)
-  possessionStatus String?
-  status ListingStatus @default(DRAFT)
-  verified Boolean @default(false)
-  featured Boolean @default(false)
-  viewCount Int @default(0)
-  ownerId String
-  owner User @relation(fields: [ownerId], references: [id])
-  localityId String
-  locality Locality @relation(fields: [localityId], references: [id])
-  images PropertyImage[]
-  videos PropertyVideo[]
-  documents PropertyDocument[]
-  amenities PropertyAmenity[]
-  favourites Favourite[]
-  comparisons PropertyComparison[]
-  enquiries Enquiry[]
-  visits PropertyVisit[]
-  reports PropertyReport[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  deletedAt DateTime?
+  id                 String                   @id @default(cuid())
+  title              String
+  slug               String                   @unique
+  description        String
+  category           String
+  transactionType    TransactionType
+  price              Decimal                  @db.Decimal(18, 2)
+  monthlyRent        Decimal?                 @db.Decimal(18, 2)
+  securityDeposit    Decimal?                 @db.Decimal(18, 2)
+  address            String
+  pinCode            String
+  nearbyLandmarks    String[]                 @default([])
+  latitude           Float?
+  longitude          Float?
+  bhk                Int?
+  bathrooms          Int?
+  balconies          Int?
+  carpetArea         Float?
+  builtUpArea        Float?
+  plotArea           Float?
+  furnishing         Furnishing               @default(UNFURNISHED)
+  floorNumber        Int?
+  totalFloors        Int?
+  parking            Int                      @default(0)
+  propertyAge        Int?
+  negotiable         Boolean                  @default(false)
+  possessionStatus   String?
+  possessionDate     DateTime?
+  constructionStatus ConstructionStatus?
+  reraNumber         String?
+  isNewProject       Boolean                  @default(false)
+  status             ListingStatus            @default(DRAFT)
+  verified           Boolean                  @default(false)
+  featured           Boolean                  @default(false)
+  viewCount          Int                      @default(0)
+  ownerId            String
+  owner              User                     @relation(fields: [ownerId], references: [id])
+  localityId         String
+  locality           Locality                 @relation(fields: [localityId], references: [id])
+  developerId        String?
+  developer          Developer?               @relation(fields: [developerId], references: [id], onDelete: SetNull)
+  projectId          String?
+  project            Project?                 @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  images             PropertyImage[]
+  videos             PropertyVideo[]
+  documents          PropertyDocument[]
+  amenities          PropertyAmenity[]
+  favourites         Favourite[]
+  recentlyViewed     RecentlyViewedProperty[]
+  comparisons        PropertyComparison[]
+  enquiries          Enquiry[]
+  visits             PropertyVisit[]
+  reports            PropertyReport[]
+  reviews            Review[]
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  deletedAt          DateTime?
+
   @@index([status, transactionType, category])
   @@index([price])
   @@index([localityId])
+  @@index([developerId])
+  @@index([projectId])
+  @@index([constructionStatus])
+  @@index([reraNumber])
+  @@index([viewCount])
+  @@index([createdAt])
+  @@index([updatedAt])
 }
 
 model Amenity {
-  id String @id @default(cuid())
-  name String @unique
+  id         String            @id @default(cuid())
+  name       String            @unique
+  category   String?
   properties PropertyAmenity[]
 }
 
 model PropertyAmenity {
   propertyId String
-  amenityId String
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  amenityId  String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity    Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
   @@id([propertyId, amenityId])
 }
 
 model PropertyImage {
-  id String @id @default(cuid())
+  id         String   @id @default(cuid())
   propertyId String
-  url String
-  publicId String?
-  isCover Boolean @default(false)
-  sortOrder Int @default(0)
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url        String
+  caption    String?
+  publicId   String?
+  isCover    Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId, sortOrder])
 }
 
 model PropertyVideo {
-  id String @id @default(cuid())
+  id         String   @id @default(cuid())
   propertyId String
-  url String
-  title String?
-  sortOrder Int @default(0)
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url        String
+  title      String?
+  sortOrder  Int      @default(0)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
 }
 
 model PropertyDocument {
-  id String @id @default(cuid())
+  id         String   @id @default(cuid())
   propertyId String
-  url String
-  fileName String
-  mimeType String
-  sizeBytes Int
-  createdAt DateTime @default(now())
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url        String
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime @default(now())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
 }
 
 model Favourite {
-  userId String
+  userId     String
   propertyId String
-  createdAt DateTime @default(now())
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
   @@id([userId, propertyId])
 }
 
-model PropertyComparison {
-  userId String
+model SavedSearch {
+  id             String   @id @default(cuid())
+  userId         String
+  name           String
+  queryParams    Json
+  alertFrequency String   @default("WEEKLY")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model RecentlyViewedProperty {
+  userId     String
   propertyId String
-  createdAt DateTime @default(now())
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  viewedAt   DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, propertyId])
+  @@index([userId, viewedAt])
+}
+
+model PropertyComparison {
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
   @@id([userId, propertyId])
 }
 
 model Enquiry {
-  id String @id @default(cuid())
-  propertyId String
-  userId String?
-  assignedToId String?
-  name String
-  email String?
-  phone String
-  message String
+  id                     String            @id @default(cuid())
+  enquiryType            EnquiryType       @default(PROPERTY)
+  propertyId             String?
+  developerId            String?
+  projectId              String?
+  userId                 String?
+  assignedToId           String?
+  name                   String
+  email                  String?
+  phone                  String
+  message                String
   preferredContactMethod String?
-  preferredContactTime String?
-  status EnquiryStatus @default(NEW)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
-  assignedTo User? @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
-  messages EnquiryMessage[]
-  activities EnquiryActivity[]
+  preferredContactTime   String?
+  status                 EnquiryStatus     @default(NEW)
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+  property               Property?         @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  developer              Developer?        @relation(fields: [developerId], references: [id], onDelete: Cascade)
+  project                Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user                   User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignedTo             User?             @relation("EnquiryAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  messages               EnquiryMessage[]
+  activities             EnquiryActivity[]
+
   @@index([status, createdAt])
   @@index([userId, createdAt])
   @@index([assignedToId, status])
+  @@index([developerId, createdAt])
+  @@index([projectId, createdAt])
 }
 
 model EnquiryMessage {
-  id String @id @default(cuid())
+  id        String   @id @default(cuid())
   enquiryId String
-  senderId String
-  body String
+  senderId  String
+  body      String
   createdAt DateTime @default(now())
-  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
-  sender User @relation("EnquiryMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  sender    User     @relation("EnquiryMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
 }
 
 model EnquiryActivity {
-  id String @id @default(cuid())
+  id        String   @id @default(cuid())
   enquiryId String
-  actorId String?
-  action String
-  note String?
+  actorId   String?
+  action    String
+  note      String?
   createdAt DateTime @default(now())
-  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
-  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
   @@index([enquiryId, createdAt])
 }
 
 model PropertyVisit {
-  id String @id @default(cuid())
-  propertyId String
-  userId String
+  id           String      @id @default(cuid())
+  propertyId   String
+  userId       String
   assignedToId String?
-  date DateTime
-  timeSlot String
-  status VisitStatus @default(REQUESTED)
-  notes String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  assignedTo User? @relation("VisitAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  date         DateTime
+  timeSlot     String
+  status       VisitStatus @default(REQUESTED)
+  notes        String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  property     Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignedTo   User?       @relation("VisitAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
   @@index([propertyId, date, status])
   @@index([userId, date])
   @@index([assignedToId, date])
 }
 
+model Review {
+  id            String     @id @default(cuid())
+  userId        String?
+  authorName    String
+  authorRole    String?
+  rating        Int        @default(5)
+  title         String?
+  comment       String
+  propertyId    String?
+  projectId     String?
+  developerId   String?
+  isTestimonial Boolean    @default(false)
+  approved      Boolean    @default(false)
+  featured      Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  user          User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  property      Property?  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  project       Project?   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  developer     Developer? @relation(fields: [developerId], references: [id], onDelete: Cascade)
+
+  @@index([isTestimonial, approved, featured])
+  @@index([developerId, approved])
+  @@index([projectId, approved])
+  @@index([propertyId, approved])
+}
+
 model Notification {
-  id String @id @default(cuid())
-  userId String
-  title String
-  body String
-  read Boolean @default(false)
-  createdAt DateTime @default(now())
-  readAt DateTime?
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  linkUrl   String?
+  read      Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, read, createdAt])
 }
 
 model SubscriptionPlan {
-  id String @id @default(cuid())
-  name String
-  price Int
-  durationDays Int
-  features Json
-  payments Payment[]
+  id            String         @id @default(cuid())
+  name          String
+  price         Decimal        @db.Decimal(18, 2)
+  durationDays  Int
+  features      Json
+  payments      Payment[]
   subscriptions Subscription[]
 }
 
 model Subscription {
-  id String @id @default(cuid())
-  userId String
-  planId String
-  startsAt DateTime @default(now())
-  endsAt DateTime
-  active Boolean @default(true)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  id       String           @id @default(cuid())
+  userId   String
+  planId   String
+  startsAt DateTime         @default(now())
+  endsAt   DateTime
+  active   Boolean          @default(true)
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan     SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+
   @@index([userId, active, endsAt])
 }
 
 model Payment {
-  id String @id @default(cuid())
-  userId String
-  planId String?
-  amount Int
-  currency String @default("INR")
-  providerOrderId String?
+  id                String            @id @default(cuid())
+  userId            String
+  planId            String?
+  amount            Decimal           @db.Decimal(18, 2)
+  currency          String            @default("INR")
+  providerOrderId   String?
   providerPaymentId String?
-  status PaymentStatus @default(CREATED)
-  createdAt DateTime @default(now())
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan SubscriptionPlan? @relation(fields: [planId], references: [id])
+  status            PaymentStatus     @default(CREATED)
+  createdAt         DateTime          @default(now())
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan              SubscriptionPlan? @relation(fields: [planId], references: [id])
 }
 
 model PropertyReport {
-  id String @id @default(cuid())
+  id         String   @id @default(cuid())
   propertyId String
   reporterId String
-  reason String
-  resolved Boolean @default(false)
-  createdAt DateTime @default(now())
-  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  reporter User @relation("PropertyReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  resolved   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  reporter   User     @relation("PropertyReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
   @@index([propertyId, resolved, createdAt])
 }
 
 model ActivityLog {
-  id String @id @default(cuid())
-  actorId String?
-  action String
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
   entityType String
-  entityId String?
-  details Json?
-  createdAt DateTime @default(now())
-  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
   @@index([actorId, createdAt])
   @@index([entityType, entityId, createdAt])
 }
 
+model CmsBanner {
+  id        String   @id @default(cuid())
+  title     String
+  subtitle  String?
+  eyebrow   String?
+  imageUrl  String
+  ctaLabel  String?
+  ctaUrl    String?
+  placement String   @default("HOME_HERO")
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([placement, active, sortOrder])
+}
+
+model BlogPost {
+  id             String    @id @default(cuid())
+  title          String
+  slug           String    @unique
+  excerpt        String
+  content        String
+  coverImageUrl  String?
+  category       String    @default("Market Insights")
+  tags           String[]  @default([])
+  published      Boolean   @default(false)
+  publishedAt    DateTime?
+  authorId       String?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  author         User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([published, publishedAt])
+}
+
+model SeoConfig {
+  id           String   @id @default(cuid())
+  routePath    String   @unique
+  title        String
+  description  String
+  keywords     String?
+  ogImageUrl   String?
+  canonicalUrl String?
+  updatedAt    DateTime @updatedAt
+}
+
 model ApplicationSetting {
-  key String @id
-  value Json
+  key       String   @id
+  value     Json
   updatedAt DateTime @updatedAt
 }
 
 model ContactMessage {
-  id String @id @default(cuid())
-  name String
-  email String
-  phone String?
-  subject String?
-  message String
-  status String @default("NEW")
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String
+  status    String   @default("NEW")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
   @@index([status, createdAt])
 }

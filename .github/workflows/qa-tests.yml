@@ -1,0 +1,110 @@
+name: QA Full-Stack Automation Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  qa-suite:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: estatehub
+          POSTGRES_PASSWORD: ${{ secrets.QA_DB_PASSWORD || 'qa_ci_postgres_password_123' }}
+          POSTGRES_DB: estate_marketplace_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://estatehub:${{ secrets.QA_DB_PASSWORD || 'qa_ci_postgres_password_123' }}@127.0.0.1:5432/estate_marketplace_test
+      TEST_DATABASE_URL: postgresql://estatehub:${{ secrets.QA_DB_PASSWORD || 'qa_ci_postgres_password_123' }}@127.0.0.1:5432/estate_marketplace_test
+      JWT_ACCESS_SECRET: ${{ secrets.QA_JWT_ACCESS_SECRET || 'ci-qa-access-secret-minimum-32-characters-long' }}
+      JWT_REFRESH_SECRET: ${{ secrets.QA_JWT_REFRESH_SECRET || 'ci-qa-refresh-secret-minimum-32-characters-long' }}
+      FRONTEND_URL: http://127.0.0.1:3100
+      PUBLIC_API_URL: http://127.0.0.1:4100
+      QA_API_URL: http://127.0.0.1:4100
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:4100
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3100
+      EMAIL_PROVIDER: test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install dependencies & Playwright Chromium
+        run: |
+          npm ci
+          cd backend && npm ci
+          cd ../frontend && npm ci
+          cd .. && npx playwright install chromium --with-deps
+
+      - name: Code quality (ESLint & TypeScript)
+        run: |
+          cd frontend && npm run lint && npm run typecheck
+          cd ../backend && npm run build
+
+      - name: Migrate & seed isolated PostgreSQL test database
+        run: |
+          cd backend
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run prisma:seed
+
+      - name: Unit & backend integration tests
+        run: |
+          cd frontend && npm test
+          cd ../backend && npm test
+
+      - name: Build frontend production bundle for QA server
+        run: |
+          cd frontend && npm run build
+
+      - name: Start QA backend & frontend servers
+        run: |
+          PORT=4100 NODE_ENV=test node backend/dist/server.js > qa-backend.log 2>&1 &
+          cd frontend && npx next start -p 3100 -H 127.0.0.1 > ../qa-frontend.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4100/api/health && curl -sf http://127.0.0.1:3100/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Run API, Database, Security & Playwright E2E suites
+        run: |
+          npm run test:api
+          npm run test:db
+          npm run test:security
+          npm run test:e2e
+
+      - name: Upload QA reports, traces, screenshots & logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-test-artifacts
+          path: |
+            qa-reports/
+            test-results/
+            qa-backend.log
+            qa-frontend.log
+          retention-days: 14

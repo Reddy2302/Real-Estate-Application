@@ -1,0 +1,20 @@
+{
+  "name": "estatehub-qa-suite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:api": "tsx --test tests/api/**/*.test.ts",
+    "test:db": "tsx --test tests/integration/database/**/*.test.ts",
+    "test:security": "tsx --test tests/security/security-tests/**/*.test.ts",
+    "test:perf": "tsx tests/performance/load-tests/load-runner.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.51.1",
+    "@prisma/client": "6.19.1",
+    "bcryptjs": "^3.0.3",
+    "tsx": "^4.23.15"
+  }
+}

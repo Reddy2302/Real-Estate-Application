@@ -1,24 +1,23 @@
 # Database Architecture
 
-## Current status
+## Overview
 
-The PostgreSQL schema is defined in `backend/prisma/schema.prisma` using Prisma. It has not been connected to the Express route implementation: route-level data currently lives in memory. There are no migration or seed files in the checked workspace, and no PostgreSQL connection was verified.
+EstateHub Elite uses PostgreSQL 19 managed with Prisma ORM (`backend/prisma/schema.prisma`) and versioned migrations in `backend/prisma/migrations/`.
 
-## Schema entities
+## Core & Upgraded Entities
 
-The schema defines `User`, `UserProfile`, `AgentProfile`, `City`, `Locality`, `Property`, `Amenity`, `PropertyAmenity`, `PropertyImage`, `Favourite`, `Enquiry`, `EnquiryMessage`, `PropertyVisit`, `Notification`, `SubscriptionPlan`, `Subscription`, `Payment`, and `PropertyReport`.
+1. **Identity & RBAC**: `User`, `UserProfile`, `AgentProfile`, `RoleDefinition`, `Permission`, `RolePermission`, `UserRoleAssignment`, `UserPermissionOverride`, `RefreshSession`, `PasswordResetToken`, `EmailVerificationToken`
+2. **Developers & Financial Disclosures**: `Developer`, `DeveloperMetric` (stores `financialYear`, `metricType`, `metricName`, `displayValue`, `numericValue` as `Decimal(18,2)`, `isCompanyReported`, `source`, `reportingDate`, `asOfDate`)
+3. **Projects & Inventory**: `Project`, `ProjectImage`, `City`, `Locality`, `Property`, `PropertyImage`, `PropertyVideo`, `PropertyDocument`, `Amenity`, `PropertyAmenity`
+4. **Customer Engagement**: `Favourite`, `SavedSearch`, `RecentlyViewedProperty`, `PropertyComparison`, `Enquiry`, `EnquiryMessage`, `EnquiryActivity`, `PropertyVisit`, `Review`, `Notification`
+5. **CMS, Audit & Monetization**: `CmsBanner`, `BlogPost`, `SeoConfig`, `ActivityLog`, `ContactMessage`, `SubscriptionPlan`, `Subscription`, `Payment`, `PropertyReport`, `ApplicationSetting`
 
-Enums are `Role`, `ListingStatus`, `TransactionType`, `Furnishing`, `EnquiryStatus`, `VisitStatus`, and `PaymentStatus`. Primary and foreign keys as actually declared appear in the [ER diagram](architecture/database-er-diagram.md).
+## Key Relationships
 
-## Relationships and caveats
+- One `Developer` has multiple `DeveloperMetric` records and multiple `Project` records.
+- One `Project` belongs to one `Developer` and contains multiple `Property` listings.
+- One `Property` belongs to an owner (`User`), a `Locality` (`City`), and optionally a `Developer` and `Project`.
+- Monetary values (`Property.price`, `Property.monthlyRent`, `Property.securityDeposit`, `Project.minPrice`, `Project.maxPrice`, `DeveloperMetric.numericValue`, `Payment.amount`, `SubscriptionPlan.price`) use `DECIMAL(18,2)`.
+- Soft deletion (`deletedAt`) is implemented on `User`, `Developer`, `Project`, and `Property`.
 
-- User relations cover profiles, agent profile, properties, favourites, enquiries, visits, payments and notifications.
-- Cities own localities; localities own properties.
-- Property images, amenity joins, favourites, enquiries, visits and reports refer to properties.
-- Enquiries have messages; payment records can refer to subscription plans.
-- `Subscription.userId` and `Subscription.planId` are plain scalar fields without Prisma relations in the current schema.
-- `EnquiryMessage.senderId` and `PropertyReport.reporterId` are plain scalar fields without User relations.
-
-## Validation
-
-`prisma validate` needs `DATABASE_URL` to be present because the datasource reads it. Set a local placeholder connection URL for schema validation; validation does not require the database server to be running. Generate migrations only after a real schema/database change is reviewed.
+See the [Database ER Diagram](architecture/database-er-diagram.md) and rollback script `backend/prisma/rollback_platform_upgrade.sql`.

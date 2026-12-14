@@ -1,6 +1,6 @@
 # Database ER Diagram
 
-Derived from the current `backend/prisma/schema.prisma`. Fields shown are identifiers/relationship keys; this is not evidence that the API currently persists these records.
+Derived directly from `backend/prisma/schema.prisma`.
 
 ```mermaid
 erDiagram
@@ -8,122 +8,137 @@ erDiagram
     string id PK
     string email UK
     string phone UK
-    string role
-    string passwordHash
+    enum role
+    boolean emailVerified
+    boolean suspended
   }
-  USER_PROFILE {
+  ROLE_DEFINITION {
     string id PK
-    string userId FK_UK
-    string avatarUrl
+    enum code UK
+    string name
   }
-  AGENT_PROFILE {
+  PERMISSION {
     string id PK
-    string userId FK_UK
-    string agencyName
-    boolean verified
+    string key UK
+    string module
   }
-  CITY {
+  DEVELOPER {
     string id PK
     string name UK
     string slug UK
+    string headquarters
+    string primarySegment
+    boolean verified
+    boolean featured
   }
-  LOCALITY {
+  DEVELOPER_METRIC {
     string id PK
-    string cityId FK
-    string name
-    string slug
+    string developerId FK
+    string financialYear
+    string metricType
+    string displayValue
+    decimal numericValue
+    string source
+    datetime reportingDate
+    datetime asOfDate
+  }
+  PROJECT {
+    string id PK
+    string slug UK
+    string developerId FK
+    enum projectType
+    enum constructionStatus
+    string reraNumber
+    decimal minPrice
+    decimal maxPrice
   }
   PROPERTY {
     string id PK
     string slug UK
     string ownerId FK
     string localityId FK
-    string transactionType
-    string status
-    int price
+    string developerId FK
+    string projectId FK
+    enum transactionType
+    enum status
+    decimal price
+    string reraNumber
   }
   PROPERTY_IMAGE {
     string id PK
     string propertyId FK
     string url
+    boolean isCover
   }
   AMENITY {
     string id PK
     string name UK
   }
-  PROPERTY_AMENITY {
-    string propertyId PK_FK
-    string amenityId PK_FK
-  }
   FAVOURITE {
     string userId PK_FK
     string propertyId PK_FK
   }
+  SAVED_SEARCH {
+    string id PK
+    string userId FK
+    json queryParams
+  }
+  RECENTLY_VIEWED {
+    string userId PK_FK
+    string propertyId PK_FK
+    datetime viewedAt
+  }
   ENQUIRY {
     string id PK
+    enum enquiryType
     string propertyId FK
+    string developerId FK
+    string projectId FK
     string userId FK
-    string status
-  }
-  ENQUIRY_MESSAGE {
-    string id PK
-    string enquiryId FK
-    string senderId
+    string assignedToId FK
+    enum status
   }
   PROPERTY_VISIT {
     string id PK
     string propertyId FK
     string userId FK
     datetime date
-    string status
+    string timeSlot
+    enum status
   }
-  NOTIFICATION {
-    string id PK
-    string userId FK
-    boolean read
-  }
-  SUBSCRIPTION_PLAN {
-    string id PK
-    int price
-  }
-  SUBSCRIPTION {
-    string id PK
-    string userId
-    string planId
-  }
-  PAYMENT {
-    string id PK
-    string userId FK
-    string planId FK
-    int amount
-    string status
-  }
-  PROPERTY_REPORT {
+  REVIEW {
     string id PK
     string propertyId FK
-    string reporterId
-    boolean resolved
+    string projectId FK
+    string developerId FK
+    boolean isTestimonial
+    boolean approved
+  }
+  ACTIVITY_LOG {
+    string id PK
+    string actorId FK
+    string action
+    string entityType
+    string entityId
   }
 
-  USER ||--o| USER_PROFILE : has
-  USER ||--o| AGENT_PROFILE : has
   USER ||--o{ PROPERTY : owns
-  CITY ||--o{ LOCALITY : contains
-  LOCALITY ||--o{ PROPERTY : locates
-  PROPERTY ||--o{ PROPERTY_IMAGE : has
-  PROPERTY ||--o{ PROPERTY_AMENITY : tagged
-  AMENITY ||--o{ PROPERTY_AMENITY : assigned
   USER ||--o{ FAVOURITE : saves
+  USER ||--o{ SAVED_SEARCH : creates
+  USER ||--o{ RECENTLY_VIEWED : views
+  USER ||--o{ ENQUIRY : submits
+  USER ||--o{ PROPERTY_VISIT : schedules
+  USER ||--o{ ACTIVITY_LOG : performs
+  ROLE_DEFINITION ||--o{ PERMISSION : grants
+  DEVELOPER ||--o{ DEVELOPER_METRIC : reports
+  DEVELOPER ||--o{ PROJECT : builds
+  DEVELOPER ||--o{ PROPERTY : associated_with
+  DEVELOPER ||--o{ ENQUIRY : receives
+  PROJECT ||--o{ PROPERTY : contains
+  PROJECT ||--o{ ENQUIRY : receives
+  PROPERTY ||--o{ PROPERTY_IMAGE : has
+  PROPERTY ||--o{ AMENITY : includes
   PROPERTY ||--o{ FAVOURITE : saved_by
-  USER ||--o{ ENQUIRY : creates
   PROPERTY ||--o{ ENQUIRY : receives
-  ENQUIRY ||--o{ ENQUIRY_MESSAGE : contains
-  USER ||--o{ PROPERTY_VISIT : requests
-  PROPERTY ||--o{ PROPERTY_VISIT : scheduled_for
-  USER ||--o{ NOTIFICATION : receives
-  USER ||--o{ PAYMENT : makes
-  SUBSCRIPTION_PLAN o|--o{ PAYMENT : chosen_for
-  PROPERTY ||--o{ PROPERTY_REPORT : reported
+  PROPERTY ||--o{ PROPERTY_VISIT : hosts
 ```
-
-`Subscription.userId` and `Subscription.planId`, `EnquiryMessage.senderId`, and `PropertyReport.reporterId` are scalar fields without declared foreign-key relations in the schema. `Subscription` therefore has no relationship edge above. No `Project`, `Builder`, `PropertyVideo`, `SavedSearch`, or standalone `Message` model exists in this schema.

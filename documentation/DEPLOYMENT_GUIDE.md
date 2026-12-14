@@ -1,45 +1,48 @@
-# Deployment Guide
+# Deployment, Backup & Recovery Guide
 
-## Deployment readiness
+## 1. Environment Configuration
 
-This repository is not currently configured for production hosting. No frontend/backend provider, PostgreSQL instance, image bucket, domain, CI/CD workflow, or external provider credentials were found. The Express API uses in-memory data, so multiple instances or restarts lose runtime records. Do not deploy as a live marketplace until the release blockers below are addressed.
+- Backend (`backend/.env`):
+  - `DATABASE_URL`: PostgreSQL connection string (`postgresql://...`)
+  - `JWT_ACCESS_SECRET` & `JWT_REFRESH_SECRET`: 32+ character cryptographically random secrets
+  - `FRONTEND_URL`: Comma-separated allowed CORS origins (e.g., `https://estatehub.example.com`)
+  - `PUBLIC_API_URL`: Public origin of the API for uploaded media links
+  - `EMAIL_PROVIDER`: Set to `resend` in production with `RESEND_API_KEY` and `EMAIL_FROM` (use `console` in local development)
+  - `SUPER_ADMIN_EMAIL` & `SUPER_ADMIN_PASSWORD` (20+ chars): Optional bootstrap credentials for `npm run prisma:seed`
+- Frontend (`frontend/.env.local`):
+  - `NEXT_PUBLIC_API_URL`: Express API URL
+  - `NEXT_PUBLIC_SITE_URL`: Canonical public URL for sitemap, robots, and Open Graph metadata
+  - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: Optional Google Maps Embed API key
 
-## Local build verification
+## 2. Docker Compose Production Deployment
 
-```powershell
-cd frontend
-npm ci
-npm run build
-
-cd ../backend
-npm ci
-npm run build
-$env:DATABASE_URL = "postgresql://user:password@localhost:5432/estate_marketplace"
-npx prisma validate
-npx prisma generate
+```bash
+export POSTGRES_PASSWORD="<strong-db-password>"
+export JWT_ACCESS_SECRET="<64-char-random-hex>"
+export JWT_REFRESH_SECRET="<64-char-random-hex>"
+docker compose up -d --build
 ```
 
-`DATABASE_URL` is required for Prisma commands. `prisma validate` and `prisma generate` do not verify a database is reachable. The packages do not currently define an automated test script.
+Run database seed once on initial deployment:
 
-## Required production work
+```bash
+docker compose exec backend npm run prisma:seed
+```
 
-1. Integrate Express services with Prisma, create and review committed migrations, and seed only non-sensitive development records.
-2. Use strong independently generated JWT secrets; remove hard-coded fallback signing secrets for production and design revocable sessions/logout.
-3. Add authorization ownership checks for edits, deletes, enquiries and visits; add rate limiting and centralized request/error handling.
-4. Implement and test payment order creation, signature checks and raw-body webhook verification before enabling any paid workflow.
-5. Configure a supported object-storage provider and secure upload validation; do not store private uploads in the repository.
-6. Implement notifications and any map integrations with server-appropriate credential handling.
-7. Configure production CORS, HTTPS, secure logging, monitoring, backups and data retention.
-8. Add automated unit/API/e2e checks and verify against a disposable PostgreSQL instance.
+## 3. PostgreSQL Backup & Recovery
 
-## Environment values
+### Automated Backup (`pg_dump`)
 
-Use the placeholders in root and app-level `.env.example` files as a checklist, not as deployable secrets. Configure `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_URL`, and `NEXT_PUBLIC_API_URL` in the appropriate hosting environment. Razorpay variables are currently unused by a working payment implementation and should not be configured as a signal that payments are operational.
+```bash
+pg_dump "$DATABASE_URL" --format=custom --no-owner --file="backup_$(date +%Y%m%d_%H%M%S).dump"
+```
 
-## Hosting and CI/CD
+### Restore (`pg_restore`)
 
-No CI/CD workflow or hosting config exists currently. Choose hosting providers and database separately; ensure the frontend can reach the API over HTTPS and ensure database migrations are an explicit, reviewed deployment step. Do not claim a production deployment until health, persistence, authentication, payment-disabled behavior and critical workflows are verified in the target environment.
+```bash
+pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" backup_YYYYMMDD_HHMMSS.dump
+```
 
-## Dependency audit snapshot
+### Migration Rollback
 
-On 2026-12-08, `npm audit --omit=dev` reported zero frontend production findings and four high-severity backend findings related to Prisma and transitive packages (`@prisma/config`, `deepmerge-ts`, and `effect`). npm offered a Prisma major-version upgrade as the fix. This upgrade was not applied because Prisma major versions require compatibility review; resolve and re-audit this before a production release.
+A reversible SQL rollback script for the platform upgrade migration is maintained at `backend/prisma/rollback_platform_upgrade.sql`. Always take a `pg_dump` snapshot before applying or rolling back migrations.

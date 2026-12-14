@@ -1,99 +1,85 @@
 # API Documentation
 
-Local development base URL: `http://localhost:4000`. Responses use JSON; most successful responses have a `{ "success": true, "data": ... }` shape. Errors return `{ "success": false, "error": "..." }`.
+Base URL (local): `http://localhost:4000`. All responses return JSON (`{ "success": true, "data": ... }` or `{ "success": false, "error": "..." }`).
 
-## Availability and setup
-
-The API uses Prisma with PostgreSQL. Configure `DATABASE_URL` in `backend/.env`, apply the migration, and generate the Prisma client before using data routes. Without a configured database, `GET /api/health` returns HTTP 503 with `database: "not-configured"`; other `/api` routes return HTTP 503 instead of serving volatile sample data. Health performs a database query when configured and returns success only when it can connect.
-
-Email verification and password recovery require `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and `EMAIL_FROM`. The API applies process-local rate limits to selected public endpoints; use a shared rate limiter before deploying multiple API instances.
-
-## Authentication and profile
-
-Access tokens are sent as bearer tokens. Refresh sessions are rotated and stored in secure, HttpOnly cookies. Role names: `BUYER`, `OWNER`, `AGENT`, `ADMIN`, and `SUPER_ADMIN`.
+## Health & Media
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/register` | Public | Register a buyer, owner, or agent; sends an email verification link. Requires configured email delivery. |
-| POST | `/api/auth/verification/resend` | Public | Resend an email verification link. |
-| POST | `/api/auth/verify-email` | Public | Verify the one-time token sent by email. |
-| POST | `/api/auth/forgot-password` | Public | Request a password reset email. |
-| POST | `/api/auth/reset-password` | Public | Set a new password with a valid reset token. |
-| POST | `/api/auth/login` | Public | Authenticate and create a refresh session. |
-| POST | `/api/auth/refresh` | Refresh cookie | Rotate the refresh session and issue a new access token. |
-| POST | `/api/auth/logout` | Refresh cookie | Revoke the refresh session. |
-| GET | `/api/auth/me` | Signed in | Return the current authenticated user. |
-| POST | `/api/auth/change-password` | Signed in | Change the current user's password. |
-| GET | `/api/profile` | Signed in | Read the current user's profile. |
-| PUT | `/api/profile` | Signed in | Update the current user's profile. |
+| GET | `/api/health` | Public | Verify API & PostgreSQL connectivity (`SELECT 1`) |
+| POST | `/api/uploads` | Owner, Agent, Developer, Admin | Validate & store PNG/JPEG/WEBP images up to 5 MB |
 
-## Properties and search
+## Authentication & Profile
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/properties` | Public | Search approved/published listings with pagination and supported query filters. |
-| GET | `/api/properties/featured` | Public | List featured approved/published listings. |
-| GET | `/api/search/suggestions?q=...` | Public | Search city/locality suggestions. |
-| GET | `/api/properties/:id` | Public / optional auth | Fetch an approved/published listing by ID or slug. |
-| GET | `/api/properties/mine` | Owner, agent, admin | List listings available to the signed-in user. |
-| POST | `/api/properties` | Owner, agent, admin | Submit a listing for review. |
-| PUT | `/api/properties/:id` | Owner or admin | Update a listing, subject to ownership/role checks. |
-| DELETE | `/api/properties/:id` | Owner or admin | Soft-delete a listing, subject to ownership/role checks. |
+| POST | `/api/auth/register` | Public | Register `BUYER`, `OWNER`, `AGENT`, or `DEVELOPER` |
+| POST | `/api/auth/login` | Public | Authenticate & issue access token + HttpOnly refresh cookie |
+| POST | `/api/auth/refresh` | Refresh cookie | Rotate refresh session |
+| POST | `/api/auth/logout` | Refresh cookie | Revoke refresh session |
+| POST | `/api/auth/verify-email` | Public | Verify account email token |
+| POST | `/api/auth/verification/resend` | Public | Resend verification link |
+| POST | `/api/auth/forgot-password` | Public | Send password reset email |
+| POST | `/api/auth/reset-password` | Public | Reset password using one-time token |
+| GET | `/api/auth/me` | Authenticated | Return current user & effective RBAC permissions |
+| POST | `/api/auth/change-password` | Authenticated | Change password & revoke prior refresh sessions |
+| GET / PUT | `/api/profile` | Authenticated | Read or update user & agent profile |
 
-Property creation requires core listing, address, price, and description fields. New listings are pending moderation. Image URLs can be included, but this API does not provide file upload or cloud media storage.
-
-## Customer activity
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| POST | `/api/enquiries` | Public / optional auth | Submit a property enquiry. |
-| GET | `/api/enquiries/my` | Signed in | List the current user's enquiries. |
-| GET | `/api/admin/enquiries` | Admin | List/manage enquiries. |
-| PATCH | `/api/admin/enquiries/:id/status` | Admin | Update enquiry status. |
-| PATCH | `/api/admin/enquiries/:id/assign` | Admin | Assign an enquiry to a user. |
-| POST | `/api/admin/enquiries/:id/notes` | Admin | Add an administrative note to an enquiry. |
-| POST | `/api/visits` | Signed-in buyer, owner, or agent | Request a property visit; scheduling checks prevent conflicting bookings. |
-| GET | `/api/visits/my` | Signed in | List the current user's visits. |
-| GET | `/api/visits` | Admin | List visits for administration. |
-| PATCH | `/api/visits/:id` | Authorized participant | Update a visit according to role and ownership checks. |
-| DELETE | `/api/visits/:id` | Authorized participant | Cancel a visit according to role and ownership checks. |
-| PATCH | `/api/admin/visits/:id` | Admin | Update visit assignment/status. |
-| GET | `/api/favourites` | Signed in | List the current user's saved properties. |
-| POST | `/api/favourites` | Signed in | Save a property. |
-| DELETE | `/api/favourites/:propertyId` | Signed in | Remove a saved property. |
-| GET | `/api/comparisons` | Signed in | List the current user's comparison set. |
-| POST | `/api/comparisons` | Signed in | Add a property to comparison. |
-| DELETE | `/api/comparisons/:propertyId` | Signed in | Remove a property from comparison. |
-| GET | `/api/notifications` | Signed in | List the current user's notifications. |
-| PATCH | `/api/notifications/:id/read` | Signed in | Mark an owned notification as read. |
-
-## Administration and contact
+## Developers & Projects
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/admin/dashboard` | Admin | Return database-backed operational summary counts. |
-| GET | `/api/admin/properties` | Admin | List/manage property submissions. |
-| PATCH | `/api/admin/properties/:id/status` | Admin | Moderate a listing. |
-| PATCH | `/api/admin/properties/:id/featured` | Admin | Set featured status. |
-| GET | `/api/admin/users` | Admin | List users. |
-| PATCH | `/api/admin/users/:id/status` | Admin | Suspend or reactivate a user. |
-| PATCH | `/api/admin/users/:id/role` | Super admin | Change a user's role. |
-| POST | `/api/contact` | Public | Submit a contact message. |
-| GET | `/api/admin/contact-messages` | Admin | List contact messages. |
-| PATCH | `/api/admin/contact-messages/:id/status` | Admin | Update a contact message's status. |
+| GET | `/api/developers` | Public | List active developers (`featured`, `verified`, `headquarters`, `city`, `segment`, `q`) |
+| GET | `/api/developers/:id` | Public | Full developer profile, FY26 bookings, categorized projects, available properties, gallery |
+| GET | `/api/developers/:id/projects` | Public | List verified projects for a developer |
+| GET | `/api/developers/:id/metrics` | Public | List financial/operational metrics with source & reporting dates |
+| GET | `/api/projects` | Public | Filter & search verified projects |
+| GET | `/api/projects/mine` | Developer / Admin | List projects managed by the signed-in developer representative |
+| GET | `/api/projects/:id` | Public / Optional auth | Project details, gallery, RERA, and associated properties |
+| POST | `/api/projects` | Developer / Admin | Create a verified or pending project |
 
-The first super-admin is created through `npm run prisma:seed` using `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`; there is no built-in admin credential.
-
-## Payments
+## Properties & Search
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/payments/create-order` | Signed in | Not implemented; returns HTTP 501. |
-| POST | `/api/payments/verify` | Signed in | Not implemented; returns HTTP 501. |
-| POST | `/api/payments/webhook` | Public | Not implemented; returns HTTP 501. |
+| GET | `/api/properties` & `/api/properties/search` | Public | Advanced filtering (city, state, locality, area, landmark, transactionType, category, bhk, bathrooms, min/maxPrice, min/maxArea, furnishing, readyToMove, underConstruction, newProjects, developer, reraNumber, amenities, availability) & sorting (`newest`, `price_asc`, `price_desc`, `updated`, `most_viewed`) |
+| GET | `/api/properties/featured` | Public | Featured published listings |
+| GET | `/api/properties/mine` | Owner, Agent, Developer, Admin | Listings owned by current user |
+| GET | `/api/properties/recently-viewed` | Authenticated | User's recently viewed properties |
+| GET | `/api/properties/:id` | Public / Optional auth | Property details (records view & recently viewed) |
+| GET | `/api/properties/:id/similar` | Public | Similar published listings |
+| GET | `/api/search/suggestions` | Public | Autocomplete cities, localities, developers, projects |
+| GET | `/api/locations` | Public | Cities, amenities, and developers catalog |
+| GET | `/api/agents` | Public | Verified real estate agents directory |
+| POST | `/api/properties` | Owner, Agent, Developer, Admin | Create property listing |
+| PUT | `/api/properties/:id` | Owner or Admin | Update property listing |
+| PATCH | `/api/properties/:id/availability` | Owner or Admin | Mark listing `PUBLISHED`, `SOLD`, `RENTED`, `UNAVAILABLE`, or `ARCHIVED` |
+| DELETE | `/api/properties/:id` | Owner or Admin | Soft-delete listing |
 
-No payment is completed or verified through these endpoints. Do not treat client-side payment responses as proof of payment.
+## Engagement, Favourites & CMS
 
-## Security notes
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/enquiries` | Public / Optional auth | Submit Property, Callback, Developer, or Project enquiry |
+| GET | `/api/enquiries` & `/api/enquiries/my` | Authenticated | List user's or assigned enquiries |
+| GET | `/api/enquiries/:id` | Participant / Admin | Enquiry details & timeline |
+| POST / GET / PATCH / DELETE | `/api/visits` & `/api/visits/:id` | Authenticated | Schedule, list, reschedule, or cancel site visits |
+| GET / POST / DELETE | `/api/favourites` & `/api/favorites` | Authenticated | Manage saved properties |
+| GET / POST / DELETE | `/api/saved-searches` | Authenticated | Manage saved search filters |
+| GET / POST / DELETE | `/api/comparisons` | Authenticated | Manage side-by-side property comparison |
+| GET / PATCH | `/api/notifications` | Authenticated | Read & mark notifications |
+| GET | `/api/content/home`, `/api/content/blog`, `/api/content/seo` | Public | Dynamic banners, testimonials, blog insights, and SEO metadata |
+| POST | `/api/contact` | Public | Submit general contact message |
 
-Requests use schema validation on supported inputs, bcrypt password hashes, JWT authentication, database-backed refresh-session revocation/rotation, role checks, and resource ownership checks. Selected authentication and public submission routes have process-local rate limits; these are not distributed. Payment integration, media uploads, SMS/WhatsApp, and an OpenAPI/Swagger specification are not implemented.
+## Admin Endpoints (`/api/admin/*`)
+
+Requires `ADMIN` or `SUPER_ADMIN` role (`PATCH /api/admin/users/:id/role` restricts `ADMIN` role assignment to `SUPER_ADMIN`):
+- `GET /api/admin/dashboard`
+- `GET / POST /api/admin/developers`, `PUT / DELETE /api/admin/developers/:id`, `PATCH /api/admin/developers/:id/featured`, `POST / DELETE /api/admin/developers/:id/metrics`
+- `GET /api/admin/properties`, `PATCH /api/admin/properties/:id/status`, `PATCH /api/admin/properties/:id/featured`
+- `GET / POST /api/admin/projects`, `PUT / DELETE /api/admin/projects/:id`
+- `GET /api/admin/roles`, `GET /api/admin/users`, `PATCH /api/admin/users/:id/status`, `PATCH /api/admin/users/:id/role`, `PUT /api/admin/users/:id/permissions`
+- `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id/status`, `PATCH /api/admin/enquiries/:id/assign`, `POST /api/admin/enquiries/:id/notes`
+- `PATCH /api/admin/visits/:id`, `GET / PATCH /api/admin/contact-messages`
+- `GET / POST / PUT / DELETE /api/admin/cms/banners`, `/api/admin/cms/reviews`, `/api/admin/cms/blogs`, `GET / PUT /api/admin/cms/seo`
+- `GET /api/admin/audit-logs`

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Lodha Developers">
+  <rect width="160" height="160" rx="20" fill="#1b1916"/>
+  <rect x="8" y="8" width="144" height="144" rx="14" fill="none" stroke="#d4af63" stroke-width="2" opacity="0.7"/>
+  <rect x="64" y="28" width="10" height="32" fill="#d4af63"/>
+  <rect x="80" y="22" width="10" height="38" fill="#f1dca7"/>
+  <rect x="96" y="34" width="10" height="26" fill="#d4af63"/>
+  <text x="80" y="100" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="700" letter-spacing="3" fill="#ffffff">LODHA</text>
+  <text x="80" y="124" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="3.5" fill="#d4af63">DEVELOPERS</text>
+</svg>

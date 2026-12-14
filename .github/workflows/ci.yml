@@ -1,0 +1,71 @@
+name: EstateHub Elite CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend-ci:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: estatehub
+          POSTGRES_PASSWORD: ci_test_password_12345
+          POSTGRES_DB: estate_marketplace
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://estatehub:ci_test_password_12345@localhost:5432/estate_marketplace
+      JWT_ACCESS_SECRET: ci-access-secret-key-minimum-thirty-two-characters
+      JWT_REFRESH_SECRET: ci-refresh-secret-key-minimum-thirty-two-characters
+      FRONTEND_URL: http://localhost:3000
+      EMAIL_PROVIDER: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - working-directory: backend
+        run: npm ci
+      - working-directory: backend
+        run: npx prisma validate && npx prisma generate && npx prisma migrate deploy
+      - working-directory: backend
+        run: npm run prisma:seed
+      - working-directory: backend
+        run: npm run build
+      - working-directory: backend
+        run: npm test
+
+  frontend-ci:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: npm ci
+      - working-directory: frontend
+        run: npm run lint
+      - working-directory: frontend
+        run: npm run typecheck
+      - working-directory: frontend
+        run: npm test
+      - working-directory: frontend
+        run: npm run build

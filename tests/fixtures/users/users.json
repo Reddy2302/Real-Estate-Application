@@ -1,0 +1,8 @@
+{
+  "password": "QaStrongPassword!2026",
+  "buyer": { "name": "QA Buyer", "email": "qa-buyer@estatehub.test", "phone": "+919900112201", "role": "BUYER" },
+  "owner": { "name": "QA Owner", "email": "qa-owner@estatehub.test", "phone": "+919900112202", "role": "OWNER" },
+  "agent": { "name": "QA Agent", "email": "qa-agent@estatehub.test", "phone": "+919900112203", "role": "AGENT" },
+  "developer": { "name": "QA Developer Rep", "email": "qa-dev@estatehub.test", "phone": "+919900112204", "role": "DEVELOPER" },
+  "admin": { "name": "QA Admin", "email": "qa-admin@estatehub.test", "phone": "+919900112205", "role": "ADMIN" }
+}

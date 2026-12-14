@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Oberoi Realty">
+  <rect width="160" height="160" rx="20" fill="#172432"/>
+  <rect x="8" y="8" width="144" height="144" rx="14" fill="none" stroke="#c9b382" stroke-width="2" opacity="0.65"/>
+  <rect x="66" y="28" width="28" height="28" transform="rotate(45 80 42)" fill="none" stroke="#c9b382" stroke-width="3"/>
+  <text x="80" y="98" text-anchor="middle" font-family="Georgia, serif" font-size="27" font-weight="700" letter-spacing="2.5" fill="#ffffff">OBEROI</text>
+  <text x="80" y="122" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" font-weight="700" letter-spacing="4" fill="#c9b382">REALTY</text>
+</svg>

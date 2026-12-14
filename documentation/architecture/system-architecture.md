@@ -1,22 +1,25 @@
 # High-Level System Architecture
 
-Current-state diagram. Dashed connections are schema/intended integrations only and are not active request paths.
-
 ```mermaid
-flowchart LR
-  Visitor[Buyer / Owner / Agent / Admin] --> Browser[Browser]
-  Browser --> Next[Next.js App Router]
-  Next -->|HTTP JSON fetch| Express[Express API :4000]
-  Express --> Middleware[Helmet · CORS · JSON parser · Morgan]
-  Middleware --> Routes[Auth · Properties · Search · Enquiries · Visits · Admin]
-  Routes --> Memory[(In-process Maps / Arrays)]
-  PrismaSchema[Prisma schema] -. client can be initialized with DATABASE_URL .-> PrismaClient[Prisma Client]
-  Routes -. currently not called .-> PrismaClient
-  PrismaClient -. PostgreSQL provider .-> PostgreSQL[(PostgreSQL)]
-  Routes -. not configured .-> Razorpay[Razorpay]
-  Routes -. no upload integration .-> Storage[Object storage]
-  Routes -. no map provider .-> Maps[Maps API]
-  Routes -. no delivery provider .-> Notify[Email / SMS / WhatsApp]
+flowchart TD
+  USER[USER] --> FRONTEND[REACT / NEXT.JS FRONTEND]
+  FRONTEND --> API[BACKEND REST API]
+
+  API --> AUTH[AUTH SERVICE]
+  API --> DEV[DEVELOPER SERVICE]
+  API --> PROP[PROPERTY & PROJECT SERVICE]
+
+  AUTH --> PG[(POSTGRESQL)]
+  DEV --> PG
+  PROP --> PG
+
+  API --> FS[FILE STORAGE]
+  FS --> MEDIA[IMAGES / DOCUMENTS]
 ```
 
-The payment, storage, maps and notification integrations are not active. The API’s current process-local memory is not durable and is not suitable for production.
+## Request Lifecycle & Security Controls
+
+1. Next.js 16 App Router renders SEO-friendly metadata, sitemaps, and responsive pages, communicating with the Express 5 REST API over JSON (`credentials: "include"`).
+2. Express enforces Helmet security headers, strict CORS origins, process-local rate limiting, Zod request validation, JWT Bearer authentication, HttpOnly refresh token rotation, and RBAC permission checks.
+3. Prisma ORM executes parameterized transactional queries against PostgreSQL (`estate_marketplace`), including advisory locks for site-visit slot conflict prevention and audit logging (`ActivityLog`).
+4. Validated image uploads (`PNG`, `JPEG`, `WEBP` verified via magic bytes, max 5 MB) are stored under `UPLOADS_DIR` and served with `X-Content-Type-Options: nosniff`.

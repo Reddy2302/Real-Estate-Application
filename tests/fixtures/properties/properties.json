@@ -1,0 +1,23 @@
+{
+  "sampleBengaluru3Bhk": {
+    "title": "QA 3 BHK Luxury Residence in Indiranagar",
+    "description": "Verified 3 BHK corner apartment with double-height living room, modular kitchen, and landscaped podium access.",
+    "category": "Apartment",
+    "transactionType": "SALE",
+    "price": 24500000,
+    "address": "100 Feet Road, HAL 2nd Stage",
+    "state": "Karnataka",
+    "city": "Bengaluru",
+    "locality": "Indiranagar",
+    "pinCode": "560038",
+    "bhk": 3,
+    "bathrooms": 3,
+    "balconies": 2,
+    "carpetArea": 1820,
+    "builtUpArea": 2240,
+    "furnishing": "SEMIFURNISHED",
+    "constructionStatus": "READY_TO_MOVE",
+    "reraNumber": "PRM/KA/RERA/1251/446/PR/260101/001",
+    "amenities": ["Private Clubhouse", "EV Charging", "Infinity Swimming Pool"]
+  }
+}
