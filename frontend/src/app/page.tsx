@@ -36,6 +36,14 @@ const locations = [
   ["Ahmedabad","https://images.unsplash.com/photo-1598091927241-0ebcb5ba0e43?auto=format&fit=crop&w=800&q=82"],
 ];
 
+const topDevelopers = [
+  {name:"DLF Ltd",hq:"Gurugram",focus:"Luxury Residential & Commercial",marketCap:"≈ ₹1.99 lakh crore",position:"India's largest listed real estate company by market capitalization.",strength:"Dominates luxury residential and commercial leasing, particularly across the Delhi-NCR region.",sales:"₹20,143 crore"},
+  {name:"Lodha Developers",hq:"Mumbai",focus:"Residential Townships & Logistics",marketCap:"≈ ₹1.23 lakh crore",position:"Formerly Macrotech Developers; second by market cap.",strength:"Major footprint in the Mumbai Metropolitan Region and Pune across luxury, mid-income and industrial warehousing.",sales:"₹20,530 crore"},
+  {name:"Godrej Properties",hq:"Mumbai",focus:"Pan-India Residential",marketCap:"≈ ₹57,549 crore",position:"India's top developer by sales volume, backed by the Godrej Group.",strength:"Pan-India residential presence (Bengaluru, Mumbai, NCR, Pune) with a focus on sustainable design and joint-venture land development.",sales:"₹34,171 crore"},
+  {name:"Prestige Estates Projects",hq:"Bengaluru",focus:"Mixed-Use, Tech Parks & Retail",marketCap:"≈ ₹77,363 crore",position:"South India's premier developer and second nationally in pre-sales.",strength:"Residential townships, tech parks, retail malls and hospitality across Bengaluru, Hyderabad, Chennai and Mumbai.",sales:"₹30,024 crore"},
+  {name:"Oberoi Realty",hq:"Mumbai",focus:"Ultra-Luxury Residential & Commercial",marketCap:"≈ ₹69,293 crore",position:"High-margin developer focused on Mumbai.",strength:"Ultra-luxury residential towers, Grade-A commercial spaces and luxury retail/hospitality.",sales:"₹5,447 crore"},
+];
+
 function formatPrice(property:Property) {
   return property.transactionType === "RENT"
     ? `₹${Math.round((property.monthlyRent ?? 0)/1000)}K / month`
@@ -182,6 +190,27 @@ export default function Home() {
           <div className="project-actions"><Link href={`/property/${featuredProperty.slug}`} className="gold-button">Explore property</Link><Link href="/search?sort=newest" className="outline-button">View all listings</Link></div>
         </div>
       </section>}
+
+      <section id="developers" className="collection-section">
+        <div className="elite-container">
+          <div className="section-heading compact"><div><p className="section-kicker">Trusted Developers</p><h2>Top 5 real estate<br/><em>companies in India.</em></h2></div></div>
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {topDevelopers.map((developer,index)=>(
+              <article key={developer.name} className="rounded border bg-white p-6 shadow-sm">
+                <p className="text-sm text-slate-500">#{index+1} · {developer.hq}</p>
+                <h3 className="mt-1 text-xl font-semibold">{developer.name}</h3>
+                <p className="mt-1 text-sm font-medium">{developer.focus}</p>
+                <p className="mt-3 text-sm text-slate-600">{developer.position}</p>
+                <p className="mt-2 text-sm text-slate-600">{developer.strength}</p>
+                <dl className="mt-4 grid grid-cols-2 gap-3 border-t pt-4 text-sm">
+                  <div><dt className="text-slate-500">Market cap</dt><dd className="font-semibold">{developer.marketCap}</dd></div>
+                  <div><dt className="text-slate-500">FY26 pre-sales</dt><dd className="font-semibold">{developer.sales}</dd></div>
+                </dl>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="category-section">
         <div className="elite-container">
