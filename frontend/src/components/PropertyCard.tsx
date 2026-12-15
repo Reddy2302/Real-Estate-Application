@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Bath, BedDouble, Building2, GitCompareArrows, Heart, MapPin, ShieldCheck, Square } from "lucide-react";
+import { ArrowRight, Bath, BedDouble, Building2, Camera, GitCompareArrows, Heart, MapPin, ShieldCheck, Square } from "lucide-react";
 import {
   formatConstructionStatus,
   formatPricePerSqft,
@@ -33,7 +33,7 @@ export function PropertyCard({
       : null;
 
   return (
-    <article className="property-card flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white">
+    <article className="property-card flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
       <div>
         <div className="relative h-56 w-full overflow-hidden bg-slate-100">
           <Link href={`/properties/${property.slug}`} className="block h-full w-full">
@@ -89,6 +89,11 @@ export function PropertyCard({
             >
               <Heart size={17} fill={saved ? "currentColor" : "none"} />
             </button>
+          )}
+          {property.images.length > 0 && (
+            <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white">
+              <Camera size={12} /> {property.images.length}
+            </span>
           )}
         </div>
 
@@ -178,7 +183,7 @@ export function PropertyCard({
           ) : null}
           <Link
             href={`/properties/${property.slug}#enquiry`}
-            className="text-xs font-semibold text-[#087f5b] hover:underline"
+            className="rounded-lg border border-[#087f5b]/25 bg-emerald-50/70 px-2.5 py-1 text-xs font-semibold text-[#087f5b] transition hover:bg-[#087f5b] hover:text-white"
           >
             Contact Seller
           </Link>

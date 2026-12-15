@@ -53,6 +53,7 @@ export default function Home() {
   const [developerError, setDeveloperError] = useState("");
 
   const [properties, setProperties] = useState<Property[]>([]);
+  const [collectionFilter, setCollectionFilter] = useState<"ALL" | "BUY" | "RENT" | "COMMERCIAL" | "PG">("ALL");
   const [propertiesLoading, setPropertiesLoading] = useState(true);
   const [featuredProperty, setFeaturedProperty] = useState<Property | null>(null);
   const [recentProjects, setRecentProjects] = useState<Project[]>([]);
@@ -88,7 +89,7 @@ export default function Home() {
         if (active) setDevelopersLoading(false);
       });
 
-    apiFetch("/api/properties?limit=8")
+    apiFetch("/api/properties?limit=12")
       .then(async (r) => {
         const data = await r.json();
         if (!active) return;
@@ -399,6 +400,31 @@ export default function Home() {
             </Link>
           </div>
 
+          <div className="mb-7 flex flex-wrap items-center gap-2">
+            {(
+              [
+                ["ALL", "All Listings"],
+                ["BUY", "Buy"],
+                ["RENT", "Rent"],
+                ["COMMERCIAL", "Commercial & Lease"],
+                ["PG", "PG & Co-living"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setCollectionFilter(key)}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold tracking-wide transition ${
+                  collectionFilter === key
+                    ? "bg-[#171815] text-white shadow-sm"
+                    : "border border-slate-200 bg-white text-slate-700 hover:border-[#087f5b] hover:text-[#087f5b]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           {propertyError && (
             <p role="alert" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
               {propertyError}
@@ -413,7 +439,20 @@ export default function Home() {
             </div>
           ) : properties.length > 0 ? (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {properties.slice(0, 8).map((property) => (
+              {properties
+                .filter((property) => {
+                  if (collectionFilter === "ALL") return true;
+                  if (collectionFilter === "BUY") return property.transactionType === "SALE";
+                  if (collectionFilter === "RENT") return property.transactionType === "RENT" && property.category !== "PG";
+                  if (collectionFilter === "COMMERCIAL")
+                    return (
+                      property.transactionType === "LEASE" ||
+                      ["Office Space", "Shop", "Commercial"].includes(property.category)
+                    );
+                  return property.category === "PG";
+                })
+                .slice(0, 8)
+                .map((property) => (
                 <PropertyCard
                   key={property.id}
                   property={property}

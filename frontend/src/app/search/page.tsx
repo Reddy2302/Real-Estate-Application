@@ -723,6 +723,34 @@ function SearchResults() {
               </div>
             </div>
 
+            {/* Quick Explore Pills */}
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              {[
+                { label: "All Listings", href: "/search", active: !searchParamsString },
+                { label: "Buy", href: "/search?transactionType=SALE", active: transactionType === "SALE" && !category },
+                { label: "Rent", href: "/search?transactionType=RENT", active: transactionType === "RENT" },
+                { label: "Commercial & Lease", href: "/search?transactionType=COMMERCIAL", active: transactionType === "COMMERCIAL" },
+                { label: "PG & Co-living", href: "/search?category=PG", active: category === "PG" },
+                { label: "Bengaluru", href: "/search?city=Bengaluru", active: city.toLowerCase() === "bengaluru" },
+                { label: "Mumbai", href: "/search?city=Mumbai", active: city.toLowerCase() === "mumbai" },
+                { label: "Gurugram", href: "/search?city=Gurugram", active: city.toLowerCase() === "gurugram" },
+                { label: "Hyderabad", href: "/search?city=Hyderabad", active: city.toLowerCase() === "hyderabad" },
+                { label: "Ready to Move", href: "/search?constructionStatus=READY_TO_MOVE", active: constructionStatus === "READY_TO_MOVE" },
+              ].map((pill) => (
+                <Link
+                  key={pill.label}
+                  href={pill.href}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                    pill.active
+                      ? "bg-[#087f5b] text-white shadow-sm"
+                      : "border border-slate-200 bg-white text-slate-700 hover:border-[#087f5b] hover:text-[#087f5b]"
+                  }`}
+                >
+                  {pill.label}
+                </Link>
+              ))}
+            </div>
+
             {error && (
               <p role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 {error}
