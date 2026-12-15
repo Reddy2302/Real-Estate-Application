@@ -47,6 +47,7 @@ enum ConstructionStatus {
   UNDER_CONSTRUCTION
   READY_TO_MOVE
   COMPLETED
+  AVAILABLE_FOR_PURCHASE
 }
 
 enum ProjectType {
@@ -418,13 +419,18 @@ model Property {
   bhk                Int?
   bathrooms          Int?
   balconies          Int?
-  carpetArea         Float?
-  builtUpArea        Float?
-  plotArea           Float?
+  carpetArea         Decimal?                 @db.Decimal(12, 2)
+  builtUpArea        Decimal?                 @db.Decimal(12, 2)
+  plotArea           Decimal?                 @db.Decimal(12, 2)
+  plotDimensions     String?
+  propertyCategory   String?
   furnishing         Furnishing               @default(UNFURNISHED)
   floorNumber        Int?
   totalFloors        Int?
   parking            Int                      @default(0)
+  facing             String?
+  roadAccess         String?
+  ownershipType      String?
   propertyAge        Int?
   negotiable         Boolean                  @default(false)
   possessionStatus   String?
@@ -432,6 +438,7 @@ model Property {
   constructionStatus ConstructionStatus?
   reraNumber         String?
   isNewProject       Boolean                  @default(false)
+  isDemoData         Boolean                  @default(false)
   status             ListingStatus            @default(DRAFT)
   verified           Boolean                  @default(false)
   featured           Boolean                  @default(false)
@@ -465,6 +472,8 @@ model Property {
   @@index([developerId])
   @@index([projectId])
   @@index([constructionStatus])
+  @@index([isDemoData, status])
+  @@index([builtUpArea, plotArea])
   @@index([reraNumber])
   @@index([viewCount])
   @@index([createdAt])
@@ -492,6 +501,7 @@ model PropertyImage {
   propertyId String
   url        String
   caption    String?
+  category   String   @default("MAIN")
   publicId   String?
   isCover    Boolean  @default(false)
   sortOrder  Int      @default(0)

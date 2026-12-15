@@ -69,7 +69,7 @@ test.describe("Scenario 2, 5 & 6: Property Search, Moderation, Enquiry & Site Vi
 
     // Open Property Details & Submit Enquiry + Schedule Site Visit
     await page.getByRole("link", { name: title }).first().click();
-    await page.waitForURL(`**/property/${prop.slug}`);
+    await page.waitForURL(new RegExp(`/propert(y|ies)/${prop.slug}`));
 
     const propPage = new PropertyPage(page);
     await propPage.submitEnquiry({

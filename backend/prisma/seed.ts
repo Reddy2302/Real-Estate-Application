@@ -1,6 +1,6 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
-import { PrismaClient, Role } from "@prisma/client";
+import { ConstructionStatus, Furnishing, ListingStatus, PrismaClient, Role, TransactionType } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -495,12 +495,412 @@ async function seedOptionalSuperAdmin(roleIdMap: Map<Role, string>): Promise<voi
   }
 }
 
+const DEMO_PROPERTIES = [
+  {
+    title: "Prestige Luxury Residency",
+    slug: "prestige-luxury-residency",
+    description:
+      "Sample demo listing: Spacious 3 BHK luxury apartment in Whitefield featuring an open living-dining layout, two airy balconies, modern kitchen, two covered parking spaces, and access to resort-style clubhouse and wellness amenities.",
+    category: "Luxury Apartment",
+    propertyCategory: "Residential Apartment",
+    transactionType: TransactionType.SALE,
+    price: 16500000,
+    city: "Bengaluru",
+    state: "Karnataka",
+    locality: "Whitefield",
+    pinCode: "560066",
+    address: "Whitefield Main Road, Whitefield, Bengaluru, Karnataka",
+    latitude: 12.9698,
+    longitude: 77.75,
+    bhk: 3,
+    bathrooms: 3,
+    balconies: 2,
+    builtUpArea: 1850,
+    carpetArea: 1520,
+    plotArea: null,
+    plotDimensions: null,
+    parking: 2,
+    furnishing: Furnishing.SEMIFURNISHED,
+    constructionStatus: ConstructionStatus.READY_TO_MOVE,
+    facing: "East",
+    roadAccess: "60 ft Main Road",
+    ownershipType: "Freehold",
+    amenities: [
+      "Swimming Pool",
+      "Gymnasium",
+      "Clubhouse",
+      "Children's Play Area",
+      "24/7 Security",
+      "CCTV Surveillance",
+      "Power Backup",
+      "Lift",
+      "Covered Parking",
+      "Landscaped Garden",
+    ],
+    images: [
+      { url: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85", category: "MAIN", caption: "Main property view (Demo)", isCover: true },
+      { url: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80", category: "LIVING_ROOM", caption: "Living room (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1200&q=80", category: "BEDROOM", caption: "Master bedroom (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80", category: "KITCHEN", caption: "Modular kitchen (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=1200&q=80", category: "BATHROOM", caption: "Bathroom (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80", category: "BALCONY", caption: "Balcony (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80", category: "EXTERIOR", caption: "Tower exterior (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1200&q=80", category: "AMENITIES", caption: "Swimming pool & clubhouse (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80", category: "FLOOR_PLAN", caption: "3 BHK floor plan concept (Demo)", isCover: false },
+    ],
+  },
+  {
+    title: "Green Valley Villas",
+    slug: "green-valley-villas",
+    description:
+      "Sample demo listing: 4 BHK independent villa along Sarjapur Road set on a 2,400 sq.ft plot with 2,800 sq.ft built-up area, private garden, 3 balconies, 2-car parking, and gated community clubhouse amenities.",
+    category: "Independent Villa",
+    propertyCategory: "Residential Villa",
+    transactionType: TransactionType.SALE,
+    price: 28000000,
+    city: "Bengaluru",
+    state: "Karnataka",
+    locality: "Sarjapur Road",
+    pinCode: "560035",
+    address: "Sarjapur Main Road, Bengaluru, Karnataka",
+    latitude: 12.9081,
+    longitude: 77.695,
+    bhk: 4,
+    bathrooms: 4,
+    balconies: 3,
+    builtUpArea: 2800,
+    carpetArea: 2350,
+    plotArea: 2400,
+    plotDimensions: "40 × 60 Feet",
+    parking: 2,
+    furnishing: Furnishing.UNFURNISHED,
+    constructionStatus: ConstructionStatus.UNDER_CONSTRUCTION,
+    facing: "North",
+    roadAccess: "40 ft Internal Boulevard",
+    ownershipType: "Freehold",
+    amenities: [
+      "Private Garden",
+      "Swimming Pool",
+      "Gymnasium",
+      "Clubhouse",
+      "Children's Play Area",
+      "Gated Community",
+      "Security",
+      "Visitor Parking",
+      "Rainwater Harvesting",
+    ],
+    images: [
+      { url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=85", category: "MAIN", caption: "Main villa facade (Demo)", isCover: true },
+      { url: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80", category: "LIVING_ROOM", caption: "Double-height living room (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1200&q=80", category: "BEDROOM", caption: "Villa bedroom suite (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=1200&q=80", category: "KITCHEN", caption: "Kitchen space (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1200&q=80", category: "BATHROOM", caption: "En-suite bathroom (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1200&q=80", category: "BALCONY", caption: "Terrace balcony (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80", category: "EXTERIOR", caption: "Private garden exterior (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1575429198097-0414ec08e8cd?auto=format&fit=crop&w=1200&q=80", category: "AMENITIES", caption: "Community pool & lawn (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80", category: "FLOOR_PLAN", caption: "4 BHK villa floor plan concept (Demo)", isCover: false },
+    ],
+  },
+  {
+    title: "Urban Heights",
+    slug: "urban-heights",
+    description:
+      "Sample demo listing: Modern 2 BHK ready-to-move apartment in Electronic City offering 1,200 sq.ft built-up area, semi-furnished interiors, covered parking, lift access, power backup, and family-friendly community facilities.",
+    category: "Apartment",
+    propertyCategory: "Residential Apartment",
+    transactionType: TransactionType.SALE,
+    price: 8500000,
+    city: "Bengaluru",
+    state: "Karnataka",
+    locality: "Electronic City",
+    pinCode: "560100",
+    address: "Electronic City Phase 1, Bengaluru, Karnataka",
+    latitude: 12.8452,
+    longitude: 77.6602,
+    bhk: 2,
+    bathrooms: 2,
+    balconies: 1,
+    builtUpArea: 1200,
+    carpetArea: 980,
+    plotArea: null,
+    plotDimensions: null,
+    parking: 1,
+    furnishing: Furnishing.SEMIFURNISHED,
+    constructionStatus: ConstructionStatus.READY_TO_MOVE,
+    facing: "West",
+    roadAccess: "40 ft Paved Road",
+    ownershipType: "Freehold",
+    amenities: [
+      "Gymnasium",
+      "Lift",
+      "Covered Parking",
+      "Children's Play Area",
+      "Security",
+      "CCTV Surveillance",
+      "Power Backup",
+      "Community Hall",
+      "Water Supply",
+    ],
+    images: [
+      { url: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1400&q=85", category: "MAIN", caption: "Main apartment interior (Demo)", isCover: true },
+      { url: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80", category: "LIVING_ROOM", caption: "Living area (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=1200&q=80", category: "BEDROOM", caption: "Bedroom (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?auto=format&fit=crop&w=1200&q=80", category: "KITCHEN", caption: "Kitchen (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=80", category: "BATHROOM", caption: "Bathroom (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80", category: "BALCONY", caption: "Balcony view (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80", category: "EXTERIOR", caption: "Building exterior (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=80", category: "AMENITIES", caption: "Fitness center (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80", category: "FLOOR_PLAN", caption: "2 BHK floor plan concept (Demo)", isCover: false },
+    ],
+  },
+  {
+    title: "Royal Orchid Residency",
+    slug: "royal-orchid-residency",
+    description:
+      "Sample demo listing: Fully furnished 3 BHK luxury apartment in Hebbal with 1,750 sq.ft built-up area, 3 bathrooms, 2 balconies, 2 covered parking spaces, and landscaped garden & clubhouse access.",
+    category: "Luxury Apartment",
+    propertyCategory: "Residential Apartment",
+    transactionType: TransactionType.SALE,
+    price: 19500000,
+    city: "Bengaluru",
+    state: "Karnataka",
+    locality: "Hebbal",
+    pinCode: "560024",
+    address: "Hebbal Ring Road, Bengaluru, Karnataka",
+    latitude: 13.0358,
+    longitude: 77.597,
+    bhk: 3,
+    bathrooms: 3,
+    balconies: 2,
+    builtUpArea: 1750,
+    carpetArea: 1460,
+    plotArea: null,
+    plotDimensions: null,
+    parking: 2,
+    furnishing: Furnishing.FURNISHED,
+    constructionStatus: ConstructionStatus.READY_TO_MOVE,
+    facing: "North-East",
+    roadAccess: "60 ft Arterial Road",
+    ownershipType: "Freehold",
+    amenities: [
+      "Clubhouse",
+      "Swimming Pool",
+      "Gymnasium",
+      "CCTV Surveillance",
+      "24/7 Security",
+      "Power Backup",
+      "Children's Play Area",
+      "Indoor Games",
+      "Landscaped Garden",
+      "Lift",
+    ],
+    images: [
+      { url: "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1400&q=85", category: "MAIN", caption: "Main residence view (Demo)", isCover: true },
+      { url: "https://images.unsplash.com/photo-1600210491892-03d54c0aaf87?auto=format&fit=crop&w=1200&q=80", category: "LIVING_ROOM", caption: "Furnished living lounge (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1560185007-cde436f6a4d0?auto=format&fit=crop&w=1200&q=80", category: "BEDROOM", caption: "Furnished bedroom (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1200&q=80", category: "KITCHEN", caption: "Equipped kitchen (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?auto=format&fit=crop&w=1200&q=80", category: "BATHROOM", caption: "Modern bathroom (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=80", category: "BALCONY", caption: "Scenic balcony (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80", category: "EXTERIOR", caption: "Residency exterior (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1200&q=80", category: "AMENITIES", caption: "Gym & indoor club (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80", category: "FLOOR_PLAN", caption: "3 BHK layout concept (Demo)", isCover: false },
+    ],
+  },
+  {
+    title: "Green Meadows Estate",
+    slug: "green-meadows-estate",
+    description:
+      "Sample demo listing: 1,500 sq.ft (30 × 50 Feet) residential plot in Devanahalli within a gated plotted community featuring internal blacktop roads, underground drainage, street lighting, water supply, and rainwater harvesting.",
+    category: "Residential Plot",
+    propertyCategory: "Residential Land",
+    transactionType: TransactionType.SALE,
+    price: 6500000,
+    city: "Bengaluru",
+    state: "Karnataka",
+    locality: "Devanahalli",
+    pinCode: "562110",
+    address: "Devanahalli Airport Corridor, Bengaluru, Karnataka",
+    latitude: 13.2473,
+    longitude: 77.713,
+    bhk: null,
+    bathrooms: null,
+    balconies: null,
+    builtUpArea: null,
+    carpetArea: null,
+    plotArea: 1500,
+    plotDimensions: "30 × 50 Feet",
+    parking: 0,
+    furnishing: Furnishing.UNFURNISHED,
+    constructionStatus: ConstructionStatus.AVAILABLE_FOR_PURCHASE,
+    facing: "East",
+    roadAccess: "40 ft Blacktop Internal Road",
+    ownershipType: "Freehold",
+    amenities: [
+      "Gated Community",
+      "Water Supply",
+      "Electricity",
+      "Internal Roads",
+      "Security",
+      "Street Lighting",
+      "Drainage System",
+      "Rainwater Harvesting",
+    ],
+    images: [
+      { url: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=85", category: "MAIN", caption: "Plotted enclave landscape (Demo)", isCover: true },
+      { url: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80", category: "EXTERIOR", caption: "Green meadows estate view (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80", category: "AMENITIES", caption: "Park & internal avenue (Demo)", isCover: false },
+      { url: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1200&q=80", category: "FLOOR_PLAN", caption: "30 × 50 ft plot layout concept (Demo)", isCover: false },
+    ],
+  },
+] as const;
+
+async function seedDemoProperties(roleIdMap: Map<Role, string>): Promise<void> {
+  const demoOwnerEmail = "demo.listings@estatehub.local";
+  let demoOwner = await prisma.user.findUnique({ where: { email: demoOwnerEmail }, select: { id: true } });
+  if (!demoOwner) {
+    demoOwner = await prisma.user.create({
+      data: {
+        name: "EstateHub Demo Catalog",
+        email: demoOwnerEmail,
+        passwordHash: await bcrypt.hash("DemoOwner#NotForLogin!2026", 10),
+        role: Role.OWNER,
+        emailVerified: true,
+      },
+      select: { id: true },
+    });
+  }
+  const ownerRoleId = roleIdMap.get(Role.OWNER);
+  if (ownerRoleId) {
+    await prisma.userRoleAssignment.upsert({
+      where: { userId_roleId: { userId: demoOwner.id, roleId: ownerRoleId } },
+      create: { userId: demoOwner.id, roleId: ownerRoleId },
+      update: {},
+    });
+  }
+
+  for (const prop of DEMO_PROPERTIES) {
+    const cityRecord = await prisma.city.upsert({
+      where: { name: prop.city },
+      create: {
+        name: prop.city,
+        slug: prop.city.toLowerCase().replace(/\s+/g, "-"),
+        state: prop.state,
+        featured: true,
+        latitude: prop.latitude,
+        longitude: prop.longitude,
+      },
+      update: { state: prop.state },
+    });
+
+    const localitySlug = prop.locality.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const localityRecord = await prisma.locality.upsert({
+      where: { cityId_slug: { cityId: cityRecord.id, slug: localitySlug } },
+      create: {
+        name: prop.locality,
+        slug: localitySlug,
+        cityId: cityRecord.id,
+        pinCode: prop.pinCode,
+        latitude: prop.latitude,
+        longitude: prop.longitude,
+      },
+      update: { name: prop.locality, pinCode: prop.pinCode },
+    });
+
+    const existing = await prisma.property.findUnique({
+      where: { slug: prop.slug },
+      include: { images: true, amenities: true },
+    });
+
+    if (!existing) {
+      await prisma.property.create({
+        data: {
+          title: prop.title,
+          slug: prop.slug,
+          description: prop.description,
+          category: prop.category,
+          propertyCategory: prop.propertyCategory,
+          transactionType: prop.transactionType,
+          price: prop.price,
+          address: prop.address,
+          pinCode: prop.pinCode,
+          latitude: prop.latitude,
+          longitude: prop.longitude,
+          bhk: prop.bhk,
+          bathrooms: prop.bathrooms,
+          balconies: prop.balconies,
+          carpetArea: prop.carpetArea,
+          builtUpArea: prop.builtUpArea,
+          plotArea: prop.plotArea,
+          plotDimensions: prop.plotDimensions,
+          parking: prop.parking,
+          furnishing: prop.furnishing,
+          constructionStatus: prop.constructionStatus,
+          facing: prop.facing,
+          roadAccess: prop.roadAccess,
+          ownershipType: prop.ownershipType,
+          status: ListingStatus.PUBLISHED,
+          verified: false,
+          featured: true,
+          isDemoData: true,
+          owner: { connect: { id: demoOwner.id } },
+          locality: { connect: { id: localityRecord.id } },
+          images: {
+            create: prop.images.map((img, idx) => ({
+              url: img.url,
+              caption: img.caption,
+              category: img.category,
+              isCover: img.isCover,
+              sortOrder: idx,
+            })),
+          },
+          amenities: {
+            create: prop.amenities.map((name) => ({
+              amenity: { connectOrCreate: { where: { name }, create: { name } } },
+            })),
+          },
+        },
+      });
+    } else {
+      await prisma.property.update({
+        where: { id: existing.id },
+        data: {
+          isDemoData: existing.verified ? false : true,
+          deletedAt: null,
+        },
+      });
+      if (existing.images.length === 0) {
+        await prisma.propertyImage.createMany({
+          data: prop.images.map((img, idx) => ({
+            propertyId: existing.id,
+            url: img.url,
+            caption: img.caption,
+            category: img.category,
+            isCover: img.isCover,
+            sortOrder: idx,
+          })),
+        });
+      }
+      if (existing.amenities.length === 0) {
+        for (const name of prop.amenities) {
+          const am = await prisma.amenity.upsert({ where: { name }, create: { name }, update: {} });
+          await prisma.propertyAmenity.upsert({
+            where: { propertyId_amenityId: { propertyId: existing.id, amenityId: am.id } },
+            create: { propertyId: existing.id, amenityId: am.id },
+            update: {},
+          });
+        }
+      }
+    }
+  }
+}
+
 async function main(): Promise<void> {
   const roleIdMap = await seedRbac();
   await seedDevelopers();
   await seedLocationsAndAmenities();
   await seedCmsAndSeo();
   await seedOptionalSuperAdmin(roleIdMap);
+  await seedDemoProperties(roleIdMap);
   console.log("Database seed completed successfully.");
 }
 

@@ -25,17 +25,18 @@ export function PropertyCard({
   onToggleSave,
   onToggleCompare,
 }: PropertyCardProps) {
-  const coverUrl = resolveMediaUrl(property.images[0]);
+  const coverUrl = resolveMediaUrl(property.featuredImage ?? property.images[0]);
+  const primaryArea = property.builtUpArea ?? property.carpetArea ?? property.plotArea;
   const perSqft =
     property.transactionType === "SALE"
-      ? formatPricePerSqft(property.price, property.carpetArea ?? property.builtUpArea)
+      ? formatPricePerSqft(property.price, primaryArea)
       : null;
 
   return (
     <article className="property-card flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white">
       <div>
         <div className="relative h-56 w-full overflow-hidden bg-slate-100">
-          <Link href={`/property/${property.slug}`} className="block h-full w-full">
+          <Link href={`/properties/${property.slug}`} className="block h-full w-full">
             {coverUrl ? (
               <img
                 src={coverUrl}
@@ -57,6 +58,11 @@ export function PropertyCard({
             {property.verified && (
               <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[#087f5b] shadow-sm">
                 <ShieldCheck size={12} /> Verified
+              </span>
+            )}
+            {property.isDemoData && !property.verified && (
+              <span className="rounded-full bg-amber-100/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-900 shadow-sm">
+                Demo Data
               </span>
             )}
             {property.reraNumber && (
@@ -107,7 +113,7 @@ export function PropertyCard({
           </div>
 
           <h3 className="mt-2 line-clamp-1 text-lg font-bold text-slate-900 hover:text-[#087f5b]">
-            <Link href={`/property/${property.slug}`}>{property.title}</Link>
+            <Link href={`/properties/${property.slug}`}>{property.title}</Link>
           </h3>
 
           <p className="mt-1.5 flex items-center gap-1 text-xs text-slate-500">
@@ -129,32 +135,56 @@ export function PropertyCard({
                 <Bath size={14} className="text-slate-400" /> {property.bathrooms} Baths
               </span>
             ) : null}
-            {(property.carpetArea ?? property.builtUpArea) ? (
+            {primaryArea ? (
               <span className="inline-flex items-center gap-1">
-                <Square size={14} className="text-slate-400" /> {property.carpetArea ?? property.builtUpArea} sq.ft
+                <Square size={14} className="text-slate-400" /> {primaryArea.toLocaleString("en-IN")} sq.ft
               </span>
             ) : null}
+            {property.plotDimensions ? (
+              <span className="text-slate-500">{property.plotDimensions}</span>
+            ) : null}
           </div>
+
+          {property.amenities?.length ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {property.amenities.slice(0, 3).map((amenity) => (
+                <span key={amenity} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+                  {amenity}
+                </span>
+              ))}
+              {property.amenities.length > 3 && (
+                <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-400">
+                  +{property.amenities.length - 3} more
+                </span>
+              )}
+            </div>
+          ) : null}
         </div>
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3">
-        {onToggleCompare ? (
-          <button
-            type="button"
-            onClick={() => onToggleCompare(property)}
-            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-              compared ? "text-[#087f5b]" : "text-slate-500 hover:text-slate-800"
-            }`}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+        <div className="flex items-center gap-3">
+          {onToggleCompare ? (
+            <button
+              type="button"
+              onClick={() => onToggleCompare(property)}
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                compared ? "text-[#087f5b]" : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <GitCompareArrows size={14} />
+              {compared ? "In Compare" : "Compare"}
+            </button>
+          ) : null}
+          <Link
+            href={`/properties/${property.slug}#enquiry`}
+            className="text-xs font-semibold text-[#087f5b] hover:underline"
           >
-            <GitCompareArrows size={14} />
-            {compared ? "In Compare" : "Compare"}
-          </button>
-        ) : (
-          <span className="text-xs text-slate-400">{property.furnishing?.replace("SEMIFURNISHED", "Semi-Furnished") ?? ""}</span>
-        )}
+            Contact Seller
+          </Link>
+        </div>
         <Link
-          href={`/property/${property.slug}`}
+          href={`/properties/${property.slug}`}
           className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#171815] hover:text-[#087f5b]"
         >
           View Details <ArrowRight size={13} />

@@ -516,16 +516,18 @@ adminRouter.patch("/admin/properties/:id/status", async (req, res) => {
     return;
   }
   const updated = await db.$transaction(async (tx) => {
+    const isVerifiedStatus = new Set<ListingStatus>([
+      ListingStatus.PUBLISHED,
+      ListingStatus.APPROVED,
+      ListingStatus.SOLD,
+      ListingStatus.RENTED,
+    ]).has(parsed.data.status);
     const property = await tx.property.update({
       where: { id: current.id },
       data: {
         status: parsed.data.status,
-        verified: new Set<ListingStatus>([
-          ListingStatus.PUBLISHED,
-          ListingStatus.APPROVED,
-          ListingStatus.SOLD,
-          ListingStatus.RENTED,
-        ]).has(parsed.data.status),
+        verified: isVerifiedStatus,
+        ...(isVerifiedStatus ? { isDemoData: false } : {}),
       },
       include: propertyInclude,
     });

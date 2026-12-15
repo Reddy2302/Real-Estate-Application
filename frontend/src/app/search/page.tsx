@@ -578,6 +578,7 @@ function SearchResults() {
                     <option value="READY_TO_MOVE">Ready to Move</option>
                     <option value="UNDER_CONSTRUCTION">Under Construction</option>
                     <option value="NEW_LAUNCH">New Launch</option>
+                    <option value="AVAILABLE_FOR_PURCHASE">Available for Purchase</option>
                   </select>
                 </label>
               </div>

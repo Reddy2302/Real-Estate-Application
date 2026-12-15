@@ -106,6 +106,30 @@ describe("API: Properties, Search Filters, Boundary & Media Upload Suite", () =>
     assert.equal(sold.status, 200);
     assert.equal(sold.json.data.status, "SOLD");
 
+    const uploadImg = await apiRequest<any>("/api/uploads", {
+      method: "POST",
+      token: ownerToken,
+      body: JSON.stringify({ data: TINY_VALID_PNG_BASE64, fileName: "gallery.png" }),
+    });
+    assert.equal(uploadImg.status, 201);
+
+    const addImages = await apiRequest<any>(`/api/properties/${prop.id}/images`, {
+      method: "POST",
+      token: ownerToken,
+      body: JSON.stringify({
+        images: [
+          { url: uploadImg.json.data.relativeUrl, category: "LIVING_ROOM", caption: "Living room", isCover: false },
+          { url: uploadImg.json.data.relativeUrl, category: "FLOOR_PLAN", caption: "Floor plan", isCover: true },
+        ],
+      }),
+    });
+    assert.equal(addImages.status, 201);
+    assert.ok(Array.isArray(addImages.json.data) && addImages.json.data.length >= 2);
+
+    const listImages = await apiRequest<any>(`/api/properties/${prop.id}/images`);
+    assert.equal(listImages.status, 200);
+    assert.equal(listImages.json.data[0].isCover, true);
+
     const archived = await apiRequest(`/api/properties/${prop.id}`, {
       method: "DELETE",
       token: ownerToken,

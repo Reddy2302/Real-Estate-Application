@@ -20,15 +20,19 @@ export const propertiesRouter = Router();
 const COMMERCIAL_CATEGORIES = ["Commercial", "Commercial Property", "Commercial Properties", "Office Space", "Office Spaces", "Shop", "Shops", "Retail Shop"];
 
 const CATEGORY_SYNONYMS: Record<string, string[]> = {
-  apartment: ["Apartment", "Apartments", "Flat"],
-  apartments: ["Apartment", "Apartments", "Flat"],
+  apartment: ["Apartment", "Apartments", "Luxury Apartment", "Flat"],
+  apartments: ["Apartment", "Apartments", "Luxury Apartment", "Flat"],
+  "luxury apartment": ["Luxury Apartment", "Apartment", "Apartments"],
+  "luxury apartments": ["Luxury Apartment", "Apartment", "Apartments"],
   "independent house": ["Independent House", "Independent Houses", "House"],
   "independent houses": ["Independent House", "Independent Houses", "House"],
   villa: ["Villa", "Villas", "Independent Villa"],
   villas: ["Villa", "Villas", "Independent Villa"],
-  plot: ["Plot", "Residential Plot", "Residential Plots", "Land"],
-  "residential plot": ["Plot", "Residential Plot", "Residential Plots", "Land"],
-  "residential plots": ["Plot", "Residential Plot", "Residential Plots", "Land"],
+  "independent villa": ["Independent Villa", "Villa", "Villas"],
+  plot: ["Plot", "Residential Plot", "Residential Plots", "Residential Land", "Land"],
+  "residential plot": ["Plot", "Residential Plot", "Residential Plots", "Residential Land", "Land"],
+  "residential plots": ["Plot", "Residential Plot", "Residential Plots", "Residential Land", "Land"],
+  "residential land": ["Residential Land", "Residential Plot", "Plot", "Land"],
   commercial: COMMERCIAL_CATEGORIES,
   "commercial property": COMMERCIAL_CATEGORIES,
   "commercial properties": COMMERCIAL_CATEGORIES,
@@ -131,6 +135,8 @@ export function buildPublicPropertyWhere(filters: z.infer<typeof propertyQuerySc
           },
         },
       });
+    } else if (cityNorm === "bangalore" || cityNorm === "bangaluru" || cityNorm === "bengalooru") {
+      and.push({ locality: { is: { city: { is: { name: { contains: "Bengaluru", mode: "insensitive" } } } } } });
     } else {
       and.push({ locality: { is: { city: { is: { name: { contains: filters.city, mode: "insensitive" } } } } } });
     }
@@ -195,12 +201,12 @@ export function buildPublicPropertyWhere(filters: z.infer<typeof propertyQuerySc
   if (filters.bathrooms !== undefined) and.push({ bathrooms: { gte: filters.bathrooms } });
   if (filters.minArea !== undefined) {
     and.push({
-      OR: [{ carpetArea: { gte: filters.minArea } }, { builtUpArea: { gte: filters.minArea } }],
+      OR: [{ carpetArea: { gte: filters.minArea } }, { builtUpArea: { gte: filters.minArea } }, { plotArea: { gte: filters.minArea } }],
     });
   }
   if (filters.maxArea !== undefined) {
     and.push({
-      OR: [{ carpetArea: { lte: filters.maxArea } }, { builtUpArea: { lte: filters.maxArea } }],
+      OR: [{ carpetArea: { lte: filters.maxArea } }, { builtUpArea: { lte: filters.maxArea } }, { plotArea: { lte: filters.maxArea } }],
     });
   }
   if (filters.furnishing) and.push({ furnishing: filters.furnishing });
@@ -594,16 +600,22 @@ export const propertyCreateSchema = z.object({
   carpetArea: z.number().positive().optional().nullable(),
   builtUpArea: z.number().positive().optional().nullable(),
   plotArea: z.number().positive().optional().nullable(),
+  plotDimensions: z.string().trim().max(80).optional().nullable(),
+  propertyCategory: z.string().trim().max(80).optional().nullable(),
   furnishing: z.nativeEnum(Furnishing).default(Furnishing.UNFURNISHED),
   floorNumber: z.number().int().min(-5).max(250).optional().nullable(),
   totalFloors: z.number().int().min(1).max(250).optional().nullable(),
   parking: z.number().int().min(0).max(50).default(0),
+  facing: z.string().trim().max(60).optional().nullable(),
+  roadAccess: z.string().trim().max(120).optional().nullable(),
+  ownershipType: z.string().trim().max(80).optional().nullable(),
   propertyAge: z.number().int().min(0).max(300).optional().nullable(),
   possessionStatus: z.string().trim().max(80).optional().nullable(),
   possessionDate: z.string().datetime().optional().nullable(),
   constructionStatus: z.nativeEnum(ConstructionStatus).optional().nullable(),
   reraNumber: z.string().trim().max(100).optional().nullable(),
   isNewProject: z.boolean().default(false),
+  isDemoData: z.boolean().optional(),
   developerId: z.string().trim().min(1).optional().nullable(),
   projectId: z.string().trim().min(1).optional().nullable(),
   negotiable: z.boolean().default(false),
@@ -686,16 +698,22 @@ propertiesRouter.post("/properties", requireAuth, requireRole(...listingRoles), 
           carpetArea: data.carpetArea ?? null,
           builtUpArea: data.builtUpArea ?? null,
           plotArea: data.plotArea ?? null,
+          plotDimensions: data.plotDimensions ?? null,
+          propertyCategory: data.propertyCategory ?? null,
           furnishing: data.furnishing,
           floorNumber: data.floorNumber ?? null,
           totalFloors: data.totalFloors ?? null,
           parking: data.parking,
+          facing: data.facing ?? null,
+          roadAccess: data.roadAccess ?? null,
+          ownershipType: data.ownershipType ?? null,
           propertyAge: data.propertyAge ?? null,
           possessionStatus: data.possessionStatus ?? null,
           possessionDate: data.possessionDate ? new Date(data.possessionDate) : null,
           constructionStatus: data.constructionStatus ?? null,
           reraNumber: data.reraNumber ?? null,
           isNewProject: data.isNewProject || Boolean(resolvedProjectId),
+          isDemoData: adminActor ? Boolean(data.isDemoData) : false,
           negotiable: data.negotiable,
           featured: adminActor ? Boolean(data.featured) : false,
           verified: adminActor && initialStatus === ListingStatus.PUBLISHED,
@@ -913,4 +931,182 @@ propertiesRouter.delete("/properties/:id", requireAuth, async (req, res) => {
     await recordAudit(tx, req, "PROPERTY_ARCHIVED", "Property", property.id);
   });
   res.json({ success: true, data: { deleted: true } });
+});
+
+const propertyImageCategorySchema = z
+  .enum([
+    "MAIN",
+    "LIVING_ROOM",
+    "BEDROOM",
+    "KITCHEN",
+    "BATHROOM",
+    "BALCONY",
+    "EXTERIOR",
+    "AMENITIES",
+    "FLOOR_PLAN",
+  ])
+  .default("EXTERIOR");
+
+const propertyImagesAddSchema = z.object({
+  images: z
+    .array(
+      z.object({
+        url: z.string().trim().refine(isAllowedImageUrl, "Image URLs must use HTTPS or an uploaded media path"),
+        caption: z.string().trim().max(160).optional().nullable(),
+        category: propertyImageCategorySchema,
+        isCover: z.boolean().default(false),
+      }),
+    )
+    .min(1)
+    .max(20),
+});
+
+propertiesRouter.get("/properties/:id/images", optionalAuth, async (req, res) => {
+  const db = getDatabase(res);
+  if (!db) return;
+  const idOrSlug = pathParam(req, "id");
+  const property = await db.property.findFirst({
+    where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }], deletedAt: null },
+    select: {
+      id: true,
+      status: true,
+      ownerId: true,
+      images: { orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }] },
+    },
+  });
+  if (!property) {
+    res.status(404).json({ success: false, error: "Property not found" });
+    return;
+  }
+  const isPublic = new Set<ListingStatus>([ListingStatus.PUBLISHED, ListingStatus.SOLD, ListingStatus.RENTED]).has(property.status);
+  const canPreview = req.user && (isAdmin(req.user.role) || property.ownerId === req.user.id);
+  if (!isPublic && !canPreview) {
+    res.status(404).json({ success: false, error: "Property not found" });
+    return;
+  }
+  res.json({ success: true, data: property.images });
+});
+
+propertiesRouter.post("/properties/:id/images", requireAuth, async (req, res) => {
+  const db = getDatabase(res);
+  if (!db || !req.user) return;
+  const parsed = propertyImagesAddSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ success: false, error: firstIssue(parsed.error) });
+    return;
+  }
+  const idOrSlug = pathParam(req, "id");
+  const property = await db.property.findFirst({
+    where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }], deletedAt: null },
+    include: { images: { orderBy: { sortOrder: "asc" } } },
+  });
+  if (!property) {
+    res.status(404).json({ success: false, error: "Property not found" });
+    return;
+  }
+  if (!isAdmin(req.user.role) && property.ownerId !== req.user.id) {
+    res.status(403).json({ success: false, error: "You may only manage images for your own listings" });
+    return;
+  }
+
+  const startOrder = property.images.length ? Math.max(...property.images.map((i) => i.sortOrder)) + 1 : 0;
+  const hasCoverRequest = parsed.data.images.some((i) => i.isCover);
+
+  const images = await db.$transaction(async (tx) => {
+    if (hasCoverRequest) {
+      await tx.propertyImage.updateMany({
+        where: { propertyId: property.id },
+        data: { isCover: false },
+      });
+    }
+    let coverAssigned = false;
+    await tx.propertyImage.createMany({
+      data: parsed.data.images.map((img, idx) => {
+        const shouldBeCover = hasCoverRequest
+          ? img.isCover && !coverAssigned
+            ? ((coverAssigned = true), true)
+            : false
+          : property.images.length === 0 && idx === 0;
+        return {
+          propertyId: property.id,
+          url: img.url,
+          caption: img.caption ?? null,
+          category: img.category,
+          isCover: shouldBeCover,
+          sortOrder: startOrder + idx,
+        };
+      }),
+    });
+    await recordAudit(tx, req, "PROPERTY_IMAGES_ADDED", "Property", property.id, { count: parsed.data.images.length });
+    return tx.propertyImage.findMany({
+      where: { propertyId: property.id },
+      orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }],
+    });
+  });
+
+  res.status(201).json({ success: true, data: images });
+});
+
+propertiesRouter.patch("/properties/:id/images/:imageId/cover", requireAuth, async (req, res) => {
+  const db = getDatabase(res);
+  if (!db || !req.user) return;
+  const idOrSlug = pathParam(req, "id");
+  const imageId = pathParam(req, "imageId");
+  const property = await db.property.findFirst({
+    where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }], deletedAt: null },
+  });
+  if (!property) {
+    res.status(404).json({ success: false, error: "Property not found" });
+    return;
+  }
+  if (!isAdmin(req.user.role) && property.ownerId !== req.user.id) {
+    res.status(403).json({ success: false, error: "You may only manage images for your own listings" });
+    return;
+  }
+  const target = await db.propertyImage.findFirst({ where: { id: imageId, propertyId: property.id } });
+  if (!target) {
+    res.status(404).json({ success: false, error: "Property image not found" });
+    return;
+  }
+  const images = await db.$transaction(async (tx) => {
+    await tx.propertyImage.updateMany({ where: { propertyId: property.id }, data: { isCover: false } });
+    await tx.propertyImage.update({ where: { id: imageId }, data: { isCover: true, sortOrder: 0 } });
+    return tx.propertyImage.findMany({
+      where: { propertyId: property.id },
+      orderBy: [{ isCover: "desc" }, { sortOrder: "asc" }],
+    });
+  });
+  res.json({ success: true, data: images });
+});
+
+propertiesRouter.delete("/properties/:id/images/:imageId", requireAuth, async (req, res) => {
+  const db = getDatabase(res);
+  if (!db || !req.user) return;
+  const idOrSlug = pathParam(req, "id");
+  const imageId = pathParam(req, "imageId");
+  const property = await db.property.findFirst({
+    where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }], deletedAt: null },
+  });
+  if (!property) {
+    res.status(404).json({ success: false, error: "Property not found" });
+    return;
+  }
+  if (!isAdmin(req.user.role) && property.ownerId !== req.user.id) {
+    res.status(403).json({ success: false, error: "You may only manage images for your own listings" });
+    return;
+  }
+  const deleted = await db.propertyImage.deleteMany({ where: { id: imageId, propertyId: property.id } });
+  if (deleted.count === 0) {
+    res.status(404).json({ success: false, error: "Property image not found" });
+    return;
+  }
+  const remaining = await db.propertyImage.findMany({
+    where: { propertyId: property.id },
+    orderBy: { sortOrder: "asc" },
+  });
+  if (remaining.length > 0 && !remaining.some((i) => i.isCover)) {
+    await db.propertyImage.update({ where: { id: remaining[0].id }, data: { isCover: true } });
+    remaining[0].isCover = true;
+  }
+  res.json({ success: true, data: remaining });
 });

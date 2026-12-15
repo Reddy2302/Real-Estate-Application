@@ -41,6 +41,7 @@ export function PropertyDetailsClient() {
   const [property, setProperty] = useState<Property | null>(null);
   const [similar, setSimilar] = useState<Property[]>([]);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [galleryCategory, setGalleryCategory] = useState<string>("ALL");
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const [saved, setSaved] = useState(false);
@@ -241,11 +242,22 @@ export function PropertyDetailsClient() {
   }
 
   const priceDisplay = formatPropertyPrice(property);
+  const primaryArea = property.builtUpArea ?? property.carpetArea ?? property.plotArea;
   const perSqft =
     property.transactionType === "SALE"
-      ? formatPricePerSqft(property.price, property.carpetArea ?? property.builtUpArea)
+      ? formatPricePerSqft(property.price, primaryArea)
       : null;
-  const activeImage = resolveMediaUrl(property.images[activeImageIdx] ?? property.images[0]);
+
+  const rawGalleryItems = property.imageItems?.length
+    ? property.imageItems
+    : property.images.map((url, idx) => ({ id: `${idx}`, url, caption: null, category: "MAIN", isCover: idx === 0, sortOrder: idx }));
+  const availableCategories = Array.from(new Set(rawGalleryItems.map((i) => i.category || "MAIN")));
+  const filteredGallery =
+    galleryCategory === "ALL"
+      ? rawGalleryItems
+      : rawGalleryItems.filter((i) => (i.category || "MAIN") === galleryCategory);
+  const safeImageIdx = activeImageIdx < filteredGallery.length ? activeImageIdx : 0;
+  const activeImage = resolveMediaUrl(filteredGallery[safeImageIdx]?.url ?? property.images[0]);
 
   const listingJsonLd = {
     "@context": "https://schema.org",
@@ -316,13 +328,41 @@ export function PropertyDetailsClient() {
         <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
           {/* LEFT MAIN SECTION */}
           <div className="space-y-7">
+            {/* Demo Data Banner (until verified by Admin) */}
+            {property.isDemoData && !property.verified && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+                <strong className="font-bold uppercase tracking-wider">Sample Demo Listing:</strong> This property is fictional demo data for testing and development until verified by an administrator.
+              </div>
+            )}
+
             {/* Responsive Image Gallery */}
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+              {availableCategories.length > 1 && (
+                <div className="mb-3 flex flex-wrap gap-1.5">
+                  {["ALL", ...availableCategories].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setGalleryCategory(cat);
+                        setActiveImageIdx(0);
+                      }}
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider transition ${
+                        galleryCategory === cat
+                          ? "bg-[#171815] text-white"
+                          : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      }`}
+                    >
+                      {cat.replaceAll("_", " ")}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="relative h-[430px] overflow-hidden rounded-xl bg-slate-100">
                 {activeImage ? (
                   <img
                     src={activeImage}
-                    alt={property.title}
+                    alt={filteredGallery[safeImageIdx]?.caption || property.title}
                     onClick={() => setLightboxOpen(true)}
                     className="h-full w-full cursor-zoom-in object-cover"
                   />
@@ -334,6 +374,11 @@ export function PropertyDetailsClient() {
                   {property.verified && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-[#087f5b] shadow-sm">
                       <ShieldCheck size={14} /> Verified Listing
+                    </span>
+                  )}
+                  {property.isDemoData && !property.verified && (
+                    <span className="rounded-full bg-amber-100/95 px-3 py-1 text-xs font-bold text-amber-900 shadow-sm">
+                      Demo Data
                     </span>
                   )}
                   {property.reraNumber && (
@@ -353,18 +398,23 @@ export function PropertyDetailsClient() {
                 </span>
               </div>
 
-              {property.images.length > 1 && (
+              {filteredGallery.length > 1 && (
                 <div className="mt-3 flex gap-2.5 overflow-x-auto pb-1">
-                  {property.images.map((img, idx) => (
+                  {filteredGallery.map((img, idx) => (
                     <button
-                      key={`${img}-${idx}`}
+                      key={`${img.id}-${idx}`}
                       type="button"
                       onClick={() => setActiveImageIdx(idx)}
                       className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition ${
-                        idx === activeImageIdx ? "border-[#087f5b]" : "border-transparent opacity-70 hover:opacity-100"
+                        idx === safeImageIdx ? "border-[#087f5b]" : "border-transparent opacity-70 hover:opacity-100"
                       }`}
                     >
-                      <img src={resolveMediaUrl(img)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      <img
+                        src={resolveMediaUrl(img.url)}
+                        alt={img.caption || `${property.title} image ${idx + 1}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
                     </button>
                   ))}
                 </div>
@@ -435,9 +485,17 @@ export function PropertyDetailsClient() {
                   </span>
                   <div>
                     <p className="text-sm font-bold">
-                      {property.carpetArea ? `${property.carpetArea} sq.ft` : property.builtUpArea ? `${property.builtUpArea} sq.ft` : "—"}
+                      {property.builtUpArea
+                        ? `${property.builtUpArea.toLocaleString("en-IN")} sq.ft`
+                        : property.carpetArea
+                          ? `${property.carpetArea.toLocaleString("en-IN")} sq.ft`
+                          : property.plotArea
+                            ? `${property.plotArea.toLocaleString("en-IN")} sq.ft`
+                            : "—"}
                     </p>
-                    <p className="text-xs text-slate-500">Carpet Area</p>
+                    <p className="text-xs text-slate-500">
+                      {property.plotArea && !property.builtUpArea ? "Plot Area" : "Built-up Area"}
+                    </p>
                   </div>
                 </div>
 
@@ -495,6 +553,39 @@ export function PropertyDetailsClient() {
                     {property.reraNumber || property.project?.reraNumber || "Not Applicable"}
                   </p>
                 </div>
+                {property.plotArea && (
+                  <div className="rounded-xl bg-slate-50 p-3.5">
+                    <span className="text-slate-500">Plot Area</span>
+                    <p className="mt-1 text-sm font-bold text-slate-900">
+                      {property.plotArea.toLocaleString("en-IN")} sq.ft
+                      {property.plotDimensions ? ` (${property.plotDimensions})` : ""}
+                    </p>
+                  </div>
+                )}
+                {property.propertyCategory && (
+                  <div className="rounded-xl bg-slate-50 p-3.5">
+                    <span className="text-slate-500">Property Category</span>
+                    <p className="mt-1 text-sm font-bold text-slate-900">{property.propertyCategory}</p>
+                  </div>
+                )}
+                {property.facing && (
+                  <div className="rounded-xl bg-slate-50 p-3.5">
+                    <span className="text-slate-500">Facing</span>
+                    <p className="mt-1 text-sm font-bold text-slate-900">{property.facing}</p>
+                  </div>
+                )}
+                {property.roadAccess && (
+                  <div className="rounded-xl bg-slate-50 p-3.5">
+                    <span className="text-slate-500">Road Access</span>
+                    <p className="mt-1 text-sm font-bold text-slate-900">{property.roadAccess}</p>
+                  </div>
+                )}
+                {property.ownershipType && (
+                  <div className="rounded-xl bg-slate-50 p-3.5">
+                    <span className="text-slate-500">Ownership Type</span>
+                    <p className="mt-1 text-sm font-bold text-slate-900">{property.ownershipType}</p>
+                  </div>
+                )}
               </div>
 
               <h2 className="mt-7 text-lg font-bold text-slate-900">About This Property</h2>
@@ -650,7 +741,7 @@ export function PropertyDetailsClient() {
             )}
 
             {/* Unified Action Panel */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div id="enquiry" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 p-1 text-xs font-bold">
                 <button
                   type="button"

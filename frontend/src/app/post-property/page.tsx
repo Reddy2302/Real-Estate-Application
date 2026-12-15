@@ -145,10 +145,15 @@ function PostPropertyForm() {
       carpetArea: numOrUndef("carpetArea"),
       builtUpArea: numOrUndef("builtUpArea"),
       plotArea: numOrUndef("plotArea"),
+      plotDimensions: String(f.get("plotDimensions") ?? "").trim() || undefined,
+      propertyCategory: String(f.get("propertyCategory") ?? "").trim() || undefined,
       furnishing: String(f.get("furnishing") || "UNFURNISHED"),
       floorNumber: numOrUndef("floorNumber"),
       totalFloors: numOrUndef("totalFloors"),
       parking: Number(f.get("parking") || 0),
+      facing: String(f.get("facing") ?? "").trim() || undefined,
+      roadAccess: String(f.get("roadAccess") ?? "").trim() || undefined,
+      ownershipType: String(f.get("ownershipType") ?? "").trim() || undefined,
       constructionStatus: String(f.get("constructionStatus") || "") || undefined,
       possessionDate: possessionDateRaw ? new Date(`${possessionDateRaw}T00:00:00.000Z`).toISOString() : undefined,
       reraNumber: String(f.get("reraNumber") ?? "").trim() || undefined,
@@ -247,9 +252,12 @@ function PostPropertyForm() {
                 className="mt-1.5 h-11 w-full rounded-lg border px-3 text-sm font-normal"
               >
                 <option value="Apartment">Apartments</option>
+                <option value="Luxury Apartment">Luxury Apartment</option>
                 <option value="Independent House">Independent Houses</option>
+                <option value="Independent Villa">Independent Villa</option>
                 <option value="Villa">Villas</option>
-                <option value="Plot">Residential Plots</option>
+                <option value="Residential Plot">Residential Plot</option>
+                <option value="Plot">Plots</option>
                 <option value="Commercial">Commercial Properties</option>
                 <option value="Office Space">Office Spaces</option>
                 <option value="Shop">Shops</option>
@@ -399,6 +407,36 @@ function PostPropertyForm() {
               </label>
             </div>
 
+            <div className="md:col-span-2 grid gap-4 sm:grid-cols-4">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Plot Area (sq.ft)
+                <input name="plotArea" type="number" min="1" step="0.1" defaultValue={existingProperty?.plotArea ?? ""} className="mt-1.5 h-10 w-full rounded-lg border px-3 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Plot Dimensions
+                <input name="plotDimensions" defaultValue={existingProperty?.plotDimensions ?? ""} placeholder="e.g. 30 × 50 Feet" className="mt-1.5 h-10 w-full rounded-lg border px-3 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Property Category
+                <input name="propertyCategory" defaultValue={existingProperty?.propertyCategory ?? ""} placeholder="e.g. Residential Land" className="mt-1.5 h-10 w-full rounded-lg border px-3 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Facing
+                <input name="facing" defaultValue={existingProperty?.facing ?? ""} placeholder="e.g. East / North" className="mt-1.5 h-10 w-full rounded-lg border px-3 text-sm font-normal" />
+              </label>
+            </div>
+
+            <div className="md:col-span-2 grid gap-4 sm:grid-cols-2">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Road Access
+                <input name="roadAccess" defaultValue={existingProperty?.roadAccess ?? ""} placeholder="e.g. 40 ft Blacktop Road" className="mt-1.5 h-10 w-full rounded-lg border px-3 text-sm font-normal" />
+              </label>
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                Ownership Type
+                <input name="ownershipType" defaultValue={existingProperty?.ownershipType ?? ""} placeholder="e.g. Freehold" className="mt-1.5 h-10 w-full rounded-lg border px-3 text-sm font-normal" />
+              </label>
+            </div>
+
             <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
               Furnishing Status
               <select name="furnishing" defaultValue={existingProperty?.furnishing ?? "UNFURNISHED"} className="mt-1.5 h-11 w-full rounded-lg border px-3 text-sm font-normal">
@@ -415,6 +453,7 @@ function PostPropertyForm() {
                 <option value="UNDER_CONSTRUCTION">Under Construction</option>
                 <option value="NEW_LAUNCH">New Launch</option>
                 <option value="COMPLETED">Completed</option>
+                <option value="AVAILABLE_FOR_PURCHASE">Available for Purchase</option>
               </select>
             </label>
 

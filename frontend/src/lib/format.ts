@@ -36,6 +36,8 @@ export function formatConstructionStatus(status?: string | null): string {
       return "New Launch";
     case "COMPLETED":
       return "Completed";
+    case "AVAILABLE_FOR_PURCHASE":
+      return "Available for Purchase";
     default:
       return status.replaceAll("_", " ");
   }

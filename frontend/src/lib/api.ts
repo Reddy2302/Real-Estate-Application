@@ -81,16 +81,48 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   return request();
 }
 
-export async function uploadImageFile(file: File): Promise<string> {
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error("Image must be 5 MB or smaller.");
-  }
-  const dataUri = await new Promise<string>((resolve, reject) => {
+async function compressImageIfNeeded(file: File): Promise<string> {
+  const rawDataUri = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ""));
     reader.onerror = () => reject(new Error("Could not read selected file."));
     reader.readAsDataURL(file);
   });
+
+  if (typeof document === "undefined" || file.size < 450 * 1024 || file.type === "image/svg+xml") {
+    return rawDataUri;
+  }
+
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const width = Math.max(1, Math.round(img.width * scale));
+      const height = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(rawDataUri);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      const outputMime = file.type === "image/png" ? "image/webp" : "image/jpeg";
+      const compressed = canvas.toDataURL(outputMime, 0.84);
+      resolve(compressed.length < rawDataUri.length ? compressed : rawDataUri);
+    };
+    img.onerror = () => resolve(rawDataUri);
+    img.src = rawDataUri;
+  });
+}
+
+export async function uploadImageFile(file: File): Promise<string> {
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Image must be 5 MB or smaller.");
+  }
+  const dataUri = await compressImageIfNeeded(file);
 
   const response = await apiFetch("/api/uploads", {
     method: "POST",
