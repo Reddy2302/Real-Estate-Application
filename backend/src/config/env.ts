@@ -11,9 +11,11 @@ export const env = {
   refreshSecret: process.env.JWT_REFRESH_SECRET ?? "development-refresh-secret-change-me",
   frontendOrigins: (process.env.FRONTEND_URL ?? "http://localhost:3000")
     .split(",")
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/$/, ""))
     .filter(Boolean),
-  primaryFrontendOrigin: (process.env.FRONTEND_URL ?? "http://localhost:3000").split(",")[0]?.trim() || "http://localhost:3000",
+  primaryFrontendOrigin:
+    (process.env.FRONTEND_URL ?? "http://localhost:3000").split(",")[0]?.trim().replace(/\/$/, "") ||
+    "http://localhost:3000",
   publicApiUrl: (process.env.PUBLIC_API_URL ?? `http://localhost:${Number(process.env.PORT) || 4000}`).replace(/\/$/, ""),
   emailProvider: process.env.EMAIL_PROVIDER ?? (process.env.NODE_ENV === "production" ? "resend" : "console"),
   resendApiKey: process.env.RESEND_API_KEY ?? "",

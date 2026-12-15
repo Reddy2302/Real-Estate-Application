@@ -1111,8 +1111,8 @@ async function main(): Promise<void> {
   await seedDevelopers();
   await seedLocationsAndAmenities();
   await seedCmsAndSeo();
-  await seedOptionalSuperAdmin(roleIdMap);
   await seedDemoProperties(roleIdMap);
+  await seedOptionalSuperAdmin(roleIdMap);
   console.log("Database seed completed successfully.");
 }
 
